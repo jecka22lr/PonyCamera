@@ -213,7 +213,7 @@ public class CameraController2 extends CameraController {
     private boolean previewIsVideoMode; // whether currently recording video
     private AutoFocusCallback autofocus_cb;
     private long autofocus_time_ms = -1; // time we set autofocus_cb to non-null
-    private static final long autofocus_timeout_c = 1000; // timeout for calling autofocus_cb (applies for both auto and continuous focus)
+    private static final long autofocus_timeout_c = 3000; // timeout for calling autofocus_cb (applies for both auto and continuous focus); PonyDroidOS: the KYF42 needs longer than 1 s
     private boolean capture_follows_autofocus_hint;
     private boolean ready_for_capture;
     private FaceDetectionListener face_detection_listener;
@@ -4805,11 +4805,16 @@ public class CameraController2 extends CameraController {
         this.sounds_enabled = enabled;
     }
 
+    /** PonyDroidOS: a chosen shutter sound (Settings > Photo > Shutter sound), played instead of the system's click; false = play that one. */
+    public static volatile java.util.function.BooleanSupplier ponyShutter;
+
     private void playSound(int soundName) {
         if( sounds_enabled ) {
             // on some devices (e.g., Samsung Galaxy S10e), need to check whether phone on silent!
             AudioManager audioManager = (AudioManager)context.getSystemService(Context.AUDIO_SERVICE);
             if( audioManager.getRingerMode() == AudioManager.RINGER_MODE_NORMAL ) {
+                java.util.function.BooleanSupplier own = ponyShutter;
+                if( own != null && soundName == MediaActionSound.SHUTTER_CLICK && own.getAsBoolean() ) return;
                 media_action_sound.play(soundName);
             }
         }

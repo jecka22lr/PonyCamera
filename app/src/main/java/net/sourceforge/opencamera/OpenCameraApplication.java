@@ -11,6 +11,22 @@ import android.util.Log;
 public class OpenCameraApplication extends Application {
     private static final String TAG = "OpenCameraApplication";
 
+    private String ponyLocale;
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(base);
+        org.ponydroidos.t.Tr.init(this);   // PonyDroidOS: our own screens' texts
+        ponyLocale = getResources().getConfiguration().getLocales().toLanguageTags();
+    }
+
+    /** PonyDroidOS: lists of texts are read once per process, so a new language starts a new one. */
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        if( !c.getLocales().toLanguageTags().equals(ponyLocale) ) Process.killProcess(Process.myPid());
+    }
+
     @Override
     public void onCreate() {
         if( MyDebug.LOG )

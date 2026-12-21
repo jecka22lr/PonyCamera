@@ -1,0 +1,17 @@
+<resources>
+    <!-- PonyDroidOS: on Android 10+ the camera sits on the system's own theme (DeviceDefault, light / dark with the
+         system), so dialogs and Open Camera's full settings look native and follow the phone's theme (Kisekae, and the
+         era SystemUI themes later). The AppCompat items below keep AppCompatActivity happy and point at the system's
+         colours instead of fixed ones. -->
+    <style name="AppBaseTheme" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="colorPrimary">?android:attr/colorPrimary</item>
+        <item name="colorPrimaryDark">?android:attr/colorPrimaryDark</item>
+        <item name="colorAccent">?android:attr/colorAccent</item>
+        <item name="colorControlNormal">?android:attr/colorControlNormal</item>
+        <item name="colorControlActivated">?android:attr/colorAccent</item>
+        <item name="android:imageButtonStyle">@style/image_button</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
+    </style>
+</resources>

@@ -393,7 +393,8 @@ public class MyPreferenceFragment extends PreferenceFragment implements OnShared
                         catch(NameNotFoundException e) {
                             MyDebug.logStackTrace(TAG, "NameNotFoundException exception trying to get version number", e);
                         }
-                        about_string.append("Open Camera v");
+                        // PonyDroidOS: say plainly that this is a modified version
+                        about_string.append("PonyDroidOS Camera\nA modified version of Open Camera by Mark Harman (GPL v3 or later), changed for PonyDroidOS since December 2026. Not the official app: report problems to PonyDroidOS, not to Open Camera.\n\nBased on Open Camera v");
                         about_string.append(version);
                         about_string.append("\nCode: ");
                         about_string.append(version_code);
@@ -677,7 +678,7 @@ public class MyPreferenceFragment extends PreferenceFragment implements OnShared
 
                         about_string.append("\nUsing SAF?: ");
                         about_string.append(sharedPreferences.getBoolean(PreferenceKeys.UsingSAFPreferenceKey, false));
-                        String save_location = sharedPreferences.getString(PreferenceKeys.SaveLocationPreferenceKey, "OpenCamera");
+                        String save_location = sharedPreferences.getString(PreferenceKeys.SaveLocationPreferenceKey, "Camera");
                         about_string.append("\nSave Location: ");
                         about_string.append(save_location);
                         String save_location_saf = sharedPreferences.getString(PreferenceKeys.SaveLocationSAFPreferenceKey, "");

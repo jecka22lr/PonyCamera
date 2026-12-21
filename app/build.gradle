@@ -5,7 +5,8 @@ android {
     compileOptions.encoding = 'UTF-8'
 
     defaultConfig {
-        applicationId "net.sourceforge.opencamera"
+        applicationId "org.ponydroidos.camera"   // PonyDroidOS: our fork, next to upstream
+        resourceConfigurations += ["en"]   // PonyDroidOS: English only
         minSdkVersion 23
         targetSdkVersion 36
         //compileSdkVersion 31 // needed to support appcompat:1.4.0 (which we need for emoji policy support, and not yet ready to target SDK 30)
@@ -51,6 +52,7 @@ dependencies {
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
 
     implementation 'androidx.exifinterface:exifinterface:1.4.2'
+    implementation 'com.google.zxing:core:3.5.3'   // PonyDroidOS: QR codes (Apache 2.0)
 
     testImplementation 'junit:junit:4.13.2'
 

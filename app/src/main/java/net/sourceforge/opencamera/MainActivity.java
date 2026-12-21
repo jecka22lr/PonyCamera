@@ -1,5 +1,8 @@
 package net.sourceforge.opencamera;
 
+import static org.ponydroidos.t.Tr.*;
+
+
 import net.sourceforge.opencamera.cameracontroller.CameraController;
 import net.sourceforge.opencamera.cameracontroller.CameraControllerManager;
 import net.sourceforge.opencamera.cameracontroller.CameraControllerManager2;
@@ -246,6 +249,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             Log.d(TAG, "onCreate: " + this);
             debug_time = System.currentTimeMillis();
         }
+        if( getIntent() != null && getIntent().getBooleanExtra("pony_lid", false) ) { setShowWhenLocked(true); setTurnScreenOn(true); }   // PonyDroidOS: from the outer launcher, before the window shows
         activity_count++;
         if( MyDebug.LOG )
             Log.d(TAG, "activity_count: " + activity_count);
@@ -256,7 +260,70 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         //EdgeToEdge.enable(this, SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT)); // test edge-to-edge on pre-Android 15
         super.onCreate(savedInstanceState);
 
+        {   // PonyDroidOS: one-time, the zoom slider goes away (a small Zoom label replaces it)
+            SharedPreferences sp0 = PreferenceManager.getDefaultSharedPreferences(this);
+            if( !sp0.getBoolean("pony_zoom_v1", false) )
+                sp0.edit().putBoolean(PreferenceKeys.ShowZoomSliderControlsPreferenceKey, false).putBoolean("pony_zoom_v1", true).apply();
+            if( !sp0.getBoolean("pony_effects_v1", false) )   // Jecka (Dec 20): only the white flash, no photo gliding to the gallery, no border
+                sp0.edit().putBoolean(PreferenceKeys.ThumbnailAnimationPreferenceKey, false).putBoolean(PreferenceKeys.TakePhotoBorderPreferenceKey, false)
+                        .putBoolean("pony_effects_v1", true).apply();
+        }
         setContentView(R.layout.activity_main);
+        // PonyDroidOS: the d-pad drives the camera, not the touch controls (focus got stuck on the zoom slider / top icons)
+        // (only the camera layout: settings are added to the same content view and need the d-pad)
+        ((android.view.ViewGroup)((android.view.ViewGroup)findViewById(android.R.id.content)).getChildAt(0)).setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        // PonyDroidOS: digit badges on the controls, the mode chip and the mode dial, over everything
+        ponyOverlay = new net.sourceforge.opencamera.ui.PonyOverlay(this);
+        ((android.view.ViewGroup)findViewById(android.R.id.content)).addView(ponyOverlay,
+                new android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        java.util.List<net.sourceforge.opencamera.ui.PonyOverlay.Badge> ponyBadges = new java.util.ArrayList<>();
+        int[][] ponyMap = {{R.id.zoom_seekbar, 'U'}, {R.id.switch_camera, '5'}};   // the rest: on the top row and the soft-key bar
+        java.util.List<View> ponyHidden = new java.util.ArrayList<>();
+        for( int id : new int[]{R.id.take_photo, R.id.switch_video, R.id.gallery, R.id.exposure_lock, R.id.exposure, R.id.popup, R.id.settings,
+                R.id.pause_video, R.id.take_photo_when_video_recording} )   // the last two: d-pad left / right while recording
+            ponyHidden.addAll(ponyAllWithId(findViewById(android.R.id.content), id));
+        ponyOverlay.setHidden(ponyHidden);
+        ponyOverlay.setState(() -> preview != null && preview.isVideo(), () -> preview != null && preview.isVideoRecording());
+        ponyOverlay.setRecKeys(() -> preview != null && preview.isVideoRecordingPaused(),
+                () -> preview != null && preview.supportsPhotoVideoRecording() && applicationInterface.usePhotoVideoRecording(),
+                () -> preview != null && preview.isFocusWaiting() && !preview.isVideo());
+        {   // PonyDroidOS: the quick-settings row (keys 1, 2, 3, 7, 8, 9, #)
+            final SharedPreferences sp1 = PreferenceManager.getDefaultSharedPreferences(this);
+            java.util.List<net.sourceforge.opencamera.ui.PonyOverlay.Cell> cells = new java.util.ArrayList<>();
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("1", "Timer", () -> {
+                String t = sp1.getString(PreferenceKeys.TimerPreferenceKey, "0");
+                return "0".equals(t) ? "Off" : t + " s"; }));
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("2", "Exposure", () -> {
+                if( preview == null || !preview.supportsExposures() ) return tr(R.string.pony_auto);
+                float e = preview.getCurrentExposure() * preview.getExposureStep();
+                String iso = sp1.getString(PreferenceKeys.ISOPreferenceKey, "auto");
+                return (e > 0 ? "+" : "") + String.format(java.util.Locale.ROOT, "%.1f", e) + ("auto".equals(iso) ? "" : " · ISO " + iso); }));
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("3", "Grid", () -> {
+                String g = sp1.getString(PreferenceKeys.ShowGridPreferenceKey, "preference_grid_none");
+                String[] v = getResources().getStringArray(R.array.preference_grid_values), e = getResources().getStringArray(R.array.preference_grid_entries);
+                int i = java.util.Arrays.asList(v).indexOf(g);
+                String s = i >= 0 ? e[i] : "None";
+                return s.length() > 9 ? s.substring(0, 9) : s; }));
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("7", "Size", () -> {
+                if( preview == null ) return "";
+                if( preview.isVideo() ) { net.sourceforge.opencamera.preview.VideoProfile vp = preview.getVideoProfile(); return vp == null ? "" : vp.videoFrameHeight + "p"; }
+                CameraController.Size s = preview.getCurrentPictureSize();
+                return s == null ? "" : String.format(java.util.Locale.ROOT, "%.0f MP", s.width * (double) s.height / 1e6); }));
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("8", "Metering", () ->
+                    "whole".equals(sp1.getString("pony_metering", "centre")) ? "Whole" : "Centre"));
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("9", "Outer", () -> sp1.getBoolean("pony_outer_vf", true) ? "On" : "Off"));
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("#", "Settings", () -> "⚙"));
+            ponyOverlay.setTopRow(cells);
+        }
+        for( int[] m : ponyMap ) {
+            for( View v : ponyAllWithId(findViewById(android.R.id.content), m[0]) )   // some ids are in the layout twice
+                ponyBadges.add(new net.sourceforge.opencamera.ui.PonyOverlay.Badge(v, m[1] == 'U' ? "UD" : String.valueOf((char) m[1])));
+        }
+        ponyOverlay.setBadges(ponyBadges);
+        java.util.List<View> ponyTop = new java.util.ArrayList<>();   // the chip keeps clear of the top icons, however rotated
+        for( int id : new int[]{R.id.exposure_lock, R.id.exposure, R.id.popup, R.id.settings} )
+            ponyTop.addAll(ponyAllWithId(findViewById(android.R.id.content), id));
+        ponyOverlay.setChipAnchors(ponyTop);
         PreferenceManager.setDefaultValues(this, R.xml.preferences, false); // initialise any unset preferences to their default values
         if( MyDebug.LOG )
             Log.d(TAG, "onCreate: time after setting default preference values: " + (System.currentTimeMillis() - debug_time));
@@ -809,7 +876,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             }
 
             if( all_supports_camera2 ) {
-                boolean default_to_camera2 = false;
+                boolean default_to_camera2 = true;   // PonyDroidOS: Camera2 everywhere (KYF42: full support, better exposure)
                 boolean is_google = Build.MANUFACTURER.toLowerCase(Locale.US).contains("google");
                 boolean is_nokia = Build.MANUFACTURER.toLowerCase(Locale.US).contains("hmd global");
                 boolean is_oneplus = Build.MANUFACTURER.toLowerCase(Locale.US).contains("oneplus");
@@ -1167,9 +1234,157 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         }
     }
 
+    public net.sourceforge.opencamera.ui.PonyOverlay ponyOverlay;   // PonyDroidOS
+    private static final boolean view_pony_external = false;
+    private boolean ponyAdvancedOnce;   // PonyDroidOS: the next openSettings() shows Open Camera's full settings   // PonyDroidOS: true = the old "open the last photo" button
+
+    // ---------------------------------------------------------------- PonyDroidOS K8z: the camera with the lid closed
+    private volatile boolean ponyLidClosed; private boolean ponyLidRx;
+    private final android.content.BroadcastReceiver ponyLidReceiver = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) {
+            if( "org.ponydroidos.action.LID".equals(i.getAction()) ) ponyLidDark(i.getBooleanExtra("closed", false));
+            else if( "org.ponydroidos.camera.KEY".equals(i.getAction()) && mainUI != null ) mainUI.ponyRemote(i.getStringExtra("key"));
+        }
+    };
+
+    /** While the camera is in front with Viewfinder ON (or opened from the outer launcher), the system keeps the
+     *  phone awake when the lid closes and tells us about the lid. */
+    private void ponyLidStart() {
+        ponyLidHandler.removeCallbacks(ponyLidEnd);   // back already
+        Intent in = getIntent();
+        boolean fromOuter = in != null && in.getBooleanExtra("pony_lid", false);
+        boolean want = fromOuter || "viewfinder".equals(PreferenceManager.getDefaultSharedPreferences(this).getString("pony_lid_mode", "sleep"));
+        if( !want ) return;
+        try { android.provider.Settings.Global.putInt(getContentResolver(), "pony_lid_camera", 1); } catch(Throwable e) { Log.e(TAG, "pony_lid_camera: " + e); }
+        if( !ponyLidRx ) {
+            getApplicationContext().registerReceiver(ponyLidReceiver, new android.content.IntentFilter("org.ponydroidos.action.LID"));
+            getApplicationContext().registerReceiver(ponyLidReceiver, new android.content.IntentFilter("org.ponydroidos.camera.KEY"), "org.ponydroidos.permission.OUTER_FRAMES", null);
+            ponyLidRx = true;
+        }
+        if( fromOuter ) {
+            setShowWhenLocked(true); setTurnScreenOn(true);
+            for( int i = 1; i <= 6; i++ ) getWindow().getDecorView().postDelayed(() -> {   // opened while asleep: the HAL said "in use"
+                if( preview != null && preview.getCameraController() == null ) preview.reopenCamera();   // K9j: no focus check (lid closed)
+            }, 1500L * i);
+            ponyLidDark(true);
+            if( in.getBooleanExtra("pony_video", false) ) {
+                in.removeExtra("pony_video");
+                getWindow().getDecorView().postDelayed(() -> { if( !preview.isVideo() ) clickedSwitchVideo(null); }, 1500);
+            }
+        }
+    }
+
+    private final android.os.Handler ponyLidHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable ponyLidEnd = this::ponyLidEnd;
+
+    private void ponyLidStop() {
+        ponyLidHandler.removeCallbacks(ponyLidEnd);
+        // Lid closed: not every pause means "left". Started on a sleeping phone, the activity pauses once in the middle of it, and going
+        // to sleep then is why the first try from the outer launcher never opened. The lid is still watched meanwhile.
+        if( ponyLidClosed && !isChangingConfigurations() ) ponyLidHandler.postDelayed(ponyLidEnd, 1200);
+        else ponyLidEnd();
+    }
+
+    private void ponyLidEnd() {
+        if( ponyLidRx ) { try { getApplicationContext().unregisterReceiver(ponyLidReceiver); } catch(Throwable ignored) { } ponyLidRx = false; }
+        try { android.provider.Settings.Global.putInt(getContentResolver(), "pony_lid_camera", 0); } catch(Throwable ignored) { }
+        if( ponyLidClosed && !isChangingConfigurations() ) ponySleep();   // left with the lid closed: the phone sleeps as usual
+        ponyLidClosed = false;
+    }
+
+    /** Lid closed: the main screen goes dark (lowest backlight, black on top), the camera keeps running. */
+    public boolean ponyLidIsClosed() { return ponyLidClosed; }
+
+    private void ponyLidDark(boolean closed) {
+        ponyLidClosed = closed;
+        if( isDestroyed() ) return;
+        android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.screenBrightness = closed ? 0.0f : android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        getWindow().setAttributes(lp);
+        if( closed ) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if( ponyOverlay != null ) ponyOverlay.setDark(closed);
+        if( mainUI != null ) mainUI.ponyVfSync();   // the outer viewfinder always runs with the lid closed
+    }
+
+    /** Double tap on the side key with the lid closed: leave the camera; the phone sleeps. */
+    public void ponyLeaveLid() {
+        getIntent().removeExtra("pony_lid");
+        finish();
+    }
+
+    private void ponySleep() {
+        try {
+            android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+            pm.getClass().getMethod("goToSleep", long.class).invoke(pm, android.os.SystemClock.uptimeMillis());
+        } catch(Throwable e) { Log.e(TAG, "sleep: " + e); }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {   // the outer launcher opening us again
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if( intent.getBooleanExtra("pony_lid", false) ) { setShowWhenLocked(true); setTurnScreenOn(true); }
+    }
+
+    static final String PONY_KYOCERA = "/product/media/audio/ui/pony/kyocera_shutter";
+    private android.media.SoundPool ponyShutterPool; private int ponyShutterId, ponyShutterLoudId; private String ponyShutterName;
+    /** Settings > Photo > Shutter sound: Android (system), Android classic, Android Material, Garakei chime, Film SLR. */
+    private void ponyShutterSound() {
+        String s = PreferenceManager.getDefaultSharedPreferences(this).getString("pony_shutter_sound", "system");
+        if( s.equals(ponyShutterName) ) return;
+        ponyShutterName = s;
+        int res = s.equals("classic") ? R.raw.pony_shutter_classic : s.equals("material") ? R.raw.pony_shutter_material
+                : s.equals("garakei") ? R.raw.pony_shutter_garakei : s.equals("film") ? R.raw.pony_shutter_film
+                : 0;   // Android's own
+        // lid closed: at least twice as loud (Jecka, Dec 20), from a louder copy of the same sound
+        int loud = s.equals("classic") ? R.raw.pony_shutter_classic_loud : s.equals("garakei") ? R.raw.pony_shutter_garakei_loud
+                : s.equals("film") ? R.raw.pony_shutter_film_loud
+                : R.raw.pony_shutter_material_loud;   // Android's own click is the Material one
+        final int times = s.equals("classic") || s.equals("film") ? 2 : 1;   // already near full scale: twice at once adds the rest
+        if( ponyShutterPool == null ) ponyShutterPool = new android.media.SoundPool.Builder().setMaxStreams(2).setAudioAttributes(
+                new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+        final boolean ky = s.equals("kyocera") && new java.io.File(PONY_KYOCERA + ".ogg").exists();   // Kyocera's own click: only in ROMs that have it
+        ponyShutterId = ky ? ponyShutterPool.load(PONY_KYOCERA + ".ogg", 1) : res == 0 ? 0 : ponyShutterPool.load(this, res, 1);
+        ponyShutterLoudId = ky ? ponyShutterPool.load(PONY_KYOCERA + "_loud.ogg", 1) : ponyShutterPool.load(this, loud, 1);
+        net.sourceforge.opencamera.cameracontroller.CameraController2.ponyShutter = () -> {
+            if( ponyLidClosed ) { for( int i = 0; i < times; i++ ) ponyShutterPool.play(ponyShutterLoudId, 1f, 1f, 1, 0, 1f); return true; }
+            if( ponyShutterId == 0 ) return false;   // Android (system): its own click
+            ponyShutterPool.play(ponyShutterId, 1f, 1f, 1, 0, 1f);
+            return true;
+        };
+    }
+
+    /** PonyDroidOS: asked once: what closing the lid does while the camera is open. Viewfinder ON keeps the camera
+     *  running with the outer screen as the viewfinder; Sleep lets the phone sleep as usual. Settings > Camera too. */
+    private void ponyAskLid() {
+        final SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
+        if( sp.contains("pony_lid_mode") ) return;
+        new android.app.AlertDialog.Builder(net.sourceforge.opencamera.ui.PonyMenus.sys(this)).setTitle(tr(R.string.pony_when_you_close_the_lid))
+                .setMessage(tr(R.string.pony_keep_the_camera_on_and_take_photos))
+                .setPositiveButton(tr(R.string.pony_viewfinder_on), (d, w) -> sp.edit().putString("pony_lid_mode", "viewfinder").apply())
+                .setNegativeButton(tr(R.string.pony_sleep), (d, w) -> sp.edit().putString("pony_lid_mode", "sleep").apply())
+                .setCancelable(false).show();
+    }
+
+    /** PonyDroidOS: every view with this id (activity_main has a couple of ids twice). */
+    private static java.util.List<View> ponyAllWithId(View root, int id) {
+        java.util.List<View> out = new java.util.ArrayList<>();
+        java.util.ArrayDeque<View> q = new java.util.ArrayDeque<>(); q.add(root);
+        while( !q.isEmpty() ) {
+            View v = q.poll();
+            if( v.getId() == id ) out.add(v);
+            if( v instanceof android.view.ViewGroup ) {
+                android.view.ViewGroup g = (android.view.ViewGroup) v;
+                for( int i = 0; i < g.getChildCount(); i++ ) q.add(g.getChildAt(i));
+            }
+        }
+        return out;
+    }
+
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if( MyDebug.LOG )
             Log.d(TAG, "onKeyDown: " + keyCode);
+        if( ponyLidClosed && keyCode == KeyEvent.KEYCODE_F12 ) return true;   // PonyDroidOS: lid closed, Outer Lab forwards the side key (tap only)
         if( camera_in_background ) {
             // don't allow keys such as volume keys for taking photo when camera in background!
             if( MyDebug.LOG )
@@ -1186,6 +1401,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     public boolean onKeyUp(int keyCode, KeyEvent event) {
         if( MyDebug.LOG )
             Log.d(TAG, "onKeyUp: " + keyCode);
+        if( ponyLidClosed && keyCode == KeyEvent.KEYCODE_F12 ) return true;   // PonyDroidOS: lid closed, Outer Lab forwards the side key (tap only)
         if( camera_in_background ) {
             // don't allow keys such as volume keys for taking photo when camera in background!
             if( MyDebug.LOG )
@@ -1225,11 +1441,23 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     }
 
     public void zoomIn() {
-        zoomByStep(1);
+        zoomByStep(ponyZoomStep());
+        ponyZoomShown();
     }
 
     public void zoomOut() {
-        zoomByStep(-1);
+        zoomByStep(-ponyZoomStep());
+        ponyZoomShown();
+    }
+
+    /** PonyDroidOS: a key press moves about a fifteenth of the zoom range (single steps were too fine to see). */
+    private int ponyZoomStep() { return preview.supportsZoom() ? Math.max(1, preview.getMaxZoom() / 15) : 1; }
+
+    /** PonyDroidOS: the zoom label and its short-lived bar follow the zoom. */
+    private void ponyZoomShown() {
+        if( ponyOverlay == null || !preview.supportsZoom() ) return;
+        ponyOverlay.zoomChanged(preview.getZoomRatio(), preview.getMaxZoomRatio(), true);
+        ponyOverlay.postDelayed(() -> ponyOverlay.zoomChanged(preview.getZoomRatio(), preview.getMaxZoomRatio(), true), 120);   // the camera applies it a beat later
     }
 
     public void changeExposure(int change) {
@@ -1304,6 +1532,16 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
 
     @Override
     protected void onResume() {
+        ponyLidStart();   // PonyDroidOS K8z
+        ponyShutterSound();   // PonyDroidOS: the chosen shutter sound
+        getWindow().getDecorView().postDelayed(() -> {   // PonyDroidOS: mode chip, free space, Advanced settings
+            if( mainUI != null ) { mainUI.ponySyncChip(); mainUI.ponyInfoStart(); mainUI.ponyQrWatchStart(); mainUI.ponyVfStart(); }
+            if( ponyOverlay != null && preview.supportsZoom() ) ponyOverlay.zoomChanged(preview.getZoomRatio(), preview.getMaxZoomRatio(), false);
+            if( PonySettings.wantAdvanced ) { PonySettings.wantAdvanced = false; ponyAdvancedOnce = true; openSettings(); }
+            ponyAskLid();
+            if( ponyOverlay != null ) ponyOverlay.setOptions(PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pony_badges", true),
+                    PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pony_info", true));
+        }, 900);
         long debug_time = 0;
         if( MyDebug.LOG ) {
             Log.d(TAG, "onResume");
@@ -1493,6 +1731,8 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
 
     @Override
     protected void onPause() {
+        ponyLidStop();   // PonyDroidOS K8z
+        if( mainUI != null ) { mainUI.ponyInfoStop(); mainUI.ponyQrWatchStop(); mainUI.ponyVfStop(); if( mainUI.ponyQrOn() ) mainUI.ponyStopQr(); }   // PonyDroidOS
         long debug_time = 0;
         if( MyDebug.LOG ) {
             Log.d(TAG, "onPause");
@@ -2894,6 +3134,13 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
 
         putBundleExtra(bundle, "flash_values", this.preview.getSupportedFlashValues());
         putBundleExtra(bundle, "focus_values", this.preview.getSupportedFocusValues());
+
+        if( !ponyAdvancedOnce ) {   // PonyDroidOS: our own native settings screen; Open Camera's full one is "Advanced"
+            bundle.putString("pony_resolution_key", PreferenceKeys.getResolutionPreferenceKey(getActualCameraId(), applicationInterface.getCameraIdSPhysicalPref()));
+            startActivity(new Intent(this, PonySettings.class).putExtra(PonySettings.EXTRA, bundle));
+            return;
+        }
+        ponyAdvancedOnce = false;
 
         preferencesListener.startListening();
 
@@ -4440,6 +4687,10 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
     }
 
     public void clickedGallery(View view) {
+        if( !view_pony_external ) {   // PonyDroidOS: our grid gallery
+            startActivity(new Intent(this, PonyGallery.class));
+            return;
+        }
         if( MyDebug.LOG )
             Log.d(TAG, "clickedGallery");
         applicationInterface.getStorageUtils().openGallery();
@@ -4893,6 +5144,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
      *                       on the current mode.
      */
     public void takePicture(boolean photo_snapshot) {
+        if( ponyOverlay != null && !preview.isVideo() ) ponyOverlay.flash();   // PonyDroidOS: the screen flashes
         if( MyDebug.LOG )
             Log.d(TAG, "takePicture");
 
@@ -5152,7 +5404,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             if( preview.supportsZoom() ) {
                 setZoomSeekbar();
 
-                if( sharedPreferences.getBoolean(PreferenceKeys.ShowZoomSliderControlsPreferenceKey, true) ) {
+                if( sharedPreferences.getBoolean(PreferenceKeys.ShowZoomSliderControlsPreferenceKey, false) ) {   // PonyDroidOS: off by default
                     if( !mainUI.inImmersiveMode() ) {
                         zoomSeekBar.setVisibility(View.VISIBLE);
                     }

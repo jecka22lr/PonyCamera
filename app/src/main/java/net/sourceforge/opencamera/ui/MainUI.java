@@ -1,5 +1,8 @@
 package net.sourceforge.opencamera.ui;
 
+import static org.ponydroidos.t.Tr.*;
+
+
 import net.sourceforge.opencamera.MyApplicationInterface;
 import net.sourceforge.opencamera.cameracontroller.CameraController;
 import net.sourceforge.opencamera.MainActivity;
@@ -1306,7 +1309,7 @@ public class MainUI {
                 if( MyDebug.LOG ) {
                     Log.d(TAG, "has_zoom: " + main_activity.getPreview().supportsZoom());
                 }
-                if( main_activity.getPreview().supportsZoom() && sharedPreferences.getBoolean(PreferenceKeys.ShowZoomSliderControlsPreferenceKey, true) ) {
+                if( main_activity.getPreview().supportsZoom() && sharedPreferences.getBoolean(PreferenceKeys.ShowZoomSliderControlsPreferenceKey, false) ) {   // PonyDroidOS: off by default
                     zoomSeekBar.setVisibility(visibility);
                 }
                 if( main_activity.showManualFocusSeekbar(false) )
@@ -2806,7 +2809,16 @@ public class MainUI {
             }
             case KeyEvent.KEYCODE_SPACE:
             case KeyEvent.KEYCODE_NUMPAD_5:
+            case KeyEvent.KEYCODE_DPAD_CENTER:   // PonyDroidOS: the d-pad centre, 0 and the side key (F12, lid open) shoot
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_0:
+            case KeyEvent.KEYCODE_F12:
             {
+                if( keyCode != KeyEvent.KEYCODE_SPACE && keyCode != KeyEvent.KEYCODE_NUMPAD_5 && (popupIsOpen() || isExposureUIOpen()) && !remote_control_mode ) {
+                    // PonyDroidOS: with a popup up, the centre key picks in it like a remote's OK
+                    if( popupIsOpen() ) initRemoteControlForPopup(); else initRemoteControlForExposureUI();
+                    return true;
+                }
                 if( isExposureUIOpen() && remote_control_mode ) {
                     commandMenuExposure();
                     return true;
@@ -2815,11 +2827,14 @@ public class MainUI {
                     commandMenuPopup();
                     return true;
                 }
-                else if( event.getRepeatCount() == 0 ) {
-                    main_activity.takePicture(false);
+                else if( keyCode == KeyEvent.KEYCODE_SPACE || keyCode == KeyEvent.KEYCODE_NUMPAD_5 ) {
+                    if( event.getRepeatCount() == 0 ) main_activity.takePicture(false);
                     return true;
                 }
-                break;
+                else {   // PonyDroidOS: tap = focus then shoot (centre) or shoot (0, side key); hold = focus and keep shooting
+                    if( event.getRepeatCount() == 0 ) ponyShutterDown(keyCode);
+                    return true;
+                }
             }
             case KeyEvent.KEYCODE_DPAD_UP:
             case KeyEvent.KEYCODE_NUMPAD_8:
@@ -2836,6 +2851,7 @@ public class MainUI {
                 }
                 else if( processRemoteUpButton() )
                     return true;
+                if( !remote_control_mode && !popupIsOpen() && !isExposureUIOpen() ) { main_activity.zoomIn(); return true; }   // PonyDroidOS: up = zoom in
                 break;
             case KeyEvent.KEYCODE_DPAD_DOWN:
             case KeyEvent.KEYCODE_NUMPAD_2:
@@ -2852,11 +2868,80 @@ public class MainUI {
                 }
                 else if( processRemoteDownButton() )
                     return true;
+                if( !remote_control_mode && !popupIsOpen() && !isExposureUIOpen() ) { main_activity.zoomOut(); return true; }   // PonyDroidOS: down = zoom out
                 break;
+            case KeyEvent.KEYCODE_BACK:   // PonyDroidOS: Back stops a QR scan first
+                if( ponyQr ) { ponyStopQr(); return true; }
+                break;
+            case KeyEvent.KEYCODE_1:   // PonyDroidOS: the digit badges on the controls
+            case KeyEvent.KEYCODE_2:
+            case KeyEvent.KEYCODE_3:
+            case KeyEvent.KEYCODE_4:
+            case KeyEvent.KEYCODE_5:
+            case KeyEvent.KEYCODE_6:
+            case KeyEvent.KEYCODE_7:
+            case KeyEvent.KEYCODE_8:
+            case KeyEvent.KEYCODE_9: {
+                if( event.getRepeatCount() != 0 || popupIsOpen() ) return true;
+                if( keyCode == KeyEvent.KEYCODE_9 ) {   // the outer screen viewfinder, lid open: on / off
+                    android.content.SharedPreferences sp9 = PreferenceManager.getDefaultSharedPreferences(main_activity);
+                    boolean on9 = !sp9.getBoolean("pony_outer_vf", true);
+                    sp9.edit().putBoolean("pony_outer_vf", on9).apply();
+                    ponyVfSync();
+                    if( main_activity.ponyOverlay != null ) main_activity.ponyOverlay.invalidate();
+                    return true;
+                }
+                if( keyCode == KeyEvent.KEYCODE_7 ) { if( !main_activity.getPreview().isVideo() ) PonyMenus.sizeMenu(main_activity); else main_activity.openSettings(); return true; }
+                if( keyCode == KeyEvent.KEYCODE_8 ) {   // metering: centre <-> whole frame
+                    android.content.SharedPreferences sp8 = PreferenceManager.getDefaultSharedPreferences(main_activity);
+                    boolean whole = !"whole".equals(sp8.getString("pony_metering", "centre"));
+                    sp8.edit().putString("pony_metering", whole ? "whole" : "centre").apply();
+                    net.sourceforge.opencamera.MyApplicationInterface.ponyMetering(main_activity);
+                    main_activity.getPreview().showToast(tr(R.string.pony_metering_2, whole ? tr(R.string.pony_whole_frame_2) : "centre"), true);
+                    return true;
+                }
+                int[] ids = {R.id.exposure_lock, R.id.exposure, R.id.cycle_flash, R.id.switch_video, R.id.switch_camera, R.id.gallery};
+                View v = main_activity.findViewById(ids[keyCode - KeyEvent.KEYCODE_1]);
+                switch( keyCode ) {
+                    case KeyEvent.KEYCODE_1: ponyCycleTimer(); break;   // the top row's Timer
+                    case KeyEvent.KEYCODE_2: PonyMenus.exposureMenu(main_activity); break;   // a system menu, not the slider panel
+                    case KeyEvent.KEYCODE_3: ponyCycleGrid(); break;   // the top row's Grid
+                    case KeyEvent.KEYCODE_4: main_activity.clickedSwitchVideo(null); ponySyncChip(); break;
+                    case KeyEvent.KEYCODE_5:   // a QR code just seen: open it; otherwise switch camera
+                        if( ponyQrFound != null && android.os.SystemClock.uptimeMillis() - ponyQrFoundAt < 6000 ) { String t = ponyQrFound; ponyQrFound = null; ponyQrDialog(t); }
+                        else main_activity.clickedSwitchCamera(v);
+                        break;
+                    case KeyEvent.KEYCODE_6: main_activity.clickedGallery(null); break;
+                }
+                return true;
+            }
+            case KeyEvent.KEYCODE_DPAD_LEFT:   // PonyDroidOS: the mode wheel
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if( main_activity.getPreview().isVideoRecording() ) {   // recording: left = pause / resume, right = a photo
+                    if( event.getRepeatCount() == 0 ) {
+                        if( keyCode == KeyEvent.KEYCODE_DPAD_LEFT ) {
+                            if( Build.VERSION.SDK_INT >= Build.VERSION_CODES.N ) main_activity.pauseVideo();
+                        }
+                        else if( main_activity.getPreview().supportsPhotoVideoRecording() && main_activity.getApplicationInterface().usePhotoVideoRecording() )
+                            main_activity.takePicture(true);
+                    }
+                    return true;
+                }
+                if( popupIsOpen() || isExposureUIOpen() )
+                    break;
+                if( event.getRepeatCount() == 0 )
+                    ponyTurnWheel(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
+                return true;
             case KeyEvent.KEYCODE_FUNCTION:
             case KeyEvent.KEYCODE_NUMPAD_MULTIPLY:
                 togglePopupSettings();
-                break;
+                return true;
+            case KeyEvent.KEYCODE_STAR:   // PonyDroidOS: * = the quick menu, as a system dialog
+                if( event.getRepeatCount() == 0 ) { if( ponyQr ) ponyStopQr(); PonyMenus.quickMenu(main_activity); }
+                return true;
+            case KeyEvent.KEYCODE_POUND:   // PonyDroidOS: # = settings
+                main_activity.openSettings();
+                return true;
             case KeyEvent.KEYCODE_SLASH:
             case KeyEvent.KEYCODE_NUMPAD_DIVIDE:
                 toggleExposureUI();
@@ -2865,9 +2950,497 @@ public class MainUI {
         return false;
     }
 
+    // ---------------------------------------------------------------- PonyDroidOS: the mode wheel
+    /** One stop on the wheel: label, then "photo" (Auto), "scene:<mode>", "hdr", "pano" or "video". Built from what
+     *  this camera can do, so modes it can't do are left out. */
+    private java.util.List<String[]> ponyWheelCache;   // the last full wheel, for while the camera reopens
+    private java.util.List<String[]> ponyWheel() {
+        java.util.List<String> scenes = main_activity.getPreview().getSupportedSceneModes();
+        if( scenes == null || main_activity.getPreview().getCameraController() == null )
+            return ponyWheelCache;   // camera not open (yet): null until we've seen it once
+        java.util.List<String[]> w = new java.util.ArrayList<>();
+        w.add(new String[]{tr(R.string.pony_auto), "photo"});
+        {   // an old HAL night scene from before: becomes our Night (next time the camera opens)
+            android.content.SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(main_activity);
+            if( "night".equals(sp.getString(PreferenceKeys.SceneModePreferenceKey, "auto")) )
+                sp.edit().putString(PreferenceKeys.SceneModePreferenceKey, "auto").putBoolean("pony_night", true).apply();
+        }
+        w.add(new String[]{tr(R.string.pony_night), "pnight"});   // PonyDroidOS: our own (the HAL's night scene turns autofocus off and pumps)
+        String[][] wanted = {{tr(R.string.pony_sport), "sports"}, {tr(R.string.pony_portrait), "portrait"}, {tr(R.string.pony_landscape), "landscape"},
+                {tr(R.string.pony_sunset), "sunset"}, {tr(R.string.pony_party), "party"}, {tr(R.string.pony_snow), "snow"}, {tr(R.string.pony_beach), "beach"}, {tr(R.string.pony_fireworks), "fireworks"}};
+        for( String[] sc : wanted )
+            if( scenes != null && scenes.contains(sc[1]) ) w.add(new String[]{sc[0], "scene:" + sc[1]});
+        w.add(new String[]{tr(R.string.pony_document), "doc"});   // PonyDroidOS: a clean black-and-white copy of papers
+        if( main_activity.supportsHDR() ) w.add(new String[]{"HDR", "hdr"});
+        if( main_activity.supportsPanorama() ) w.add(new String[]{tr(R.string.pony_panorama), "pano"});
+        w.add(new String[]{tr(R.string.pony_video), "video"});
+        ponyWheelCache = w;
+        return w;
+    }
+
+    /** Which stop the camera is on now (from its settings). */
+    private int ponyWheelNow(java.util.List<String[]> w) {
+        if( w == null ) return 0;
+        android.content.SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(main_activity);
+        String want;
+        if( ponyQr ) want = "qr";
+        else if( sp.getBoolean("pony_doc", false) && !main_activity.getPreview().isVideo() ) want = "doc";
+        else if( main_activity.getPreview().isVideo() ) want = "video";
+        else if( sp.getBoolean("pony_night", false) ) want = "pnight";
+        else {
+            String pm = sp.getString(PreferenceKeys.PhotoModePreferenceKey, "preference_photo_mode_std");
+            String scene = sp.getString(PreferenceKeys.SceneModePreferenceKey, "auto");
+            want = "preference_photo_mode_hdr".equals(pm) ? "hdr" : "preference_photo_mode_panorama".equals(pm) ? "pano"
+                    : (!"auto".equals(scene) ? "scene:" + scene : "photo");
+        }
+        for( int i = 0; i < w.size(); i++ ) if( w.get(i)[1].equals(want) ) return i;
+        return 0;
+    }
+
+    private String ponyPending;   // the stop (its key) the dial is on while you're still turning
+    private final Runnable ponyApply = () -> { String k = ponyPending; ponyPending = null; if( k != null ) ponyApplyStop(k); };
+
+    /** Like a real mode dial: the dial turns at once, the camera follows when you stop turning (it used to reopen
+     *  the camera on every step, freezing the screen so the dial never showed). */
+    private void ponyTurnWheel(int dir) {
+        java.util.List<String[]> w = ponyWheel();
+        if( w == null ) return;   // the camera hasn't said what it can do yet
+        int from = ponyWheelNow(w);
+        if( ponyPending != null ) for( int k = 0; k < w.size(); k++ ) if( w.get(k)[1].equals(ponyPending) ) from = k;
+        int i = (from + dir + w.size()) % w.size();
+        ponyPending = w.get(i)[1];
+        java.util.List<String> labels = new java.util.ArrayList<>();
+        for( String[] st : w ) labels.add(st[0]);
+        if( main_activity.ponyOverlay != null ) main_activity.ponyOverlay.showDial(labels, i, dir);
+        View v = main_activity.findViewById(android.R.id.content);
+        v.removeCallbacks(ponyApply);
+        v.postDelayed(ponyApply, 650);
+    }
+
+    private void ponyApplyStop(String key) {
+        java.util.List<String[]> w = ponyWheel();
+        if( w == null ) return;
+        String[] stop = null;
+        for( String[] st : w ) if( st[1].equals(key) ) stop = st;
+        if( stop == null ) return;
+        ponyLandscapeFocus("scene:landscape".equals(key));
+        PreferenceManager.getDefaultSharedPreferences(main_activity).edit().putBoolean("pony_doc", "doc".equals(key)).apply();
+        if( "doc".equals(key) && "ask".equals(PreferenceManager.getDefaultSharedPreferences(main_activity).getString("pony_doc_keep", "ask")) ) {
+            // Jecka (Dec 20): asked once, on first use; changeable in Settings > Photo > Document mode saves
+            new android.app.AlertDialog.Builder(PonyMenus.sys(main_activity)).setTitle(tr(R.string.pony_document_mode))
+                    .setMessage(tr(R.string.pony_each_photo_gets_a_cleaned_up_black))
+                    .setPositiveButton(tr(R.string.pony_only_the_document), (d, w2) -> PreferenceManager.getDefaultSharedPreferences(main_activity).edit().putString("pony_doc_keep", "doc").apply())
+                    .setNegativeButton(tr(R.string.pony_keep_both), (d, w2) -> PreferenceManager.getDefaultSharedPreferences(main_activity).edit().putString("pony_doc_keep", "both").apply())
+                    .setCancelable(false).show();
+        }
+        boolean nightChange = "pnight".equals(key) != PreferenceManager.getDefaultSharedPreferences(main_activity).getBoolean("pony_night", false);
+        PreferenceManager.getDefaultSharedPreferences(main_activity).edit().putBoolean("pony_night", "pnight".equals(key)).apply();
+        if( "doc".equals(key) || "pnight".equals(key) ) key = "photo";   // Document shoots like Auto; the clean-up happens after each photo
+        String[] was = w.get(ponyWheelNow(w));
+        if( ponyQr ) ponyStopQr();
+        // a scene change in Auto-style photo mode: straight to the camera, no reopen, when the camera allows it
+        if( stop[1].startsWith("scene:") || stop[1].equals("photo") ) {
+            boolean wasPlain = was[1].startsWith("scene:") || was[1].equals("photo");
+            net.sourceforge.opencamera.cameracontroller.CameraController cc = main_activity.getPreview().getCameraController();
+            if( wasPlain && !nightChange && cc != null && !main_activity.getPreview().isVideo() && !cc.sceneModeAffectsFunctionality() ) {
+                String scene = stop[1].startsWith("scene:") ? stop[1].substring(6) : "auto";
+                PreferenceManager.getDefaultSharedPreferences(main_activity).edit()
+                        .putString(PreferenceKeys.SceneModePreferenceKey, scene).apply();
+                cc.setSceneMode(scene);
+                ponySyncChip();
+                return;
+            }
+        }
+        android.content.SharedPreferences.Editor e = PreferenceManager.getDefaultSharedPreferences(main_activity).edit();
+        boolean video = "video".equals(stop[1]);
+        if( !video ) {
+            e.putString(PreferenceKeys.PhotoModePreferenceKey, "hdr".equals(stop[1]) ? "preference_photo_mode_hdr"
+                    : "pano".equals(stop[1]) ? "preference_photo_mode_panorama" : "preference_photo_mode_std");
+            e.putString(PreferenceKeys.SceneModePreferenceKey, stop[1].startsWith("scene:") ? stop[1].substring(6) : "auto");
+            e.putBoolean(PreferenceKeys.HDRInfoPreferenceKey, true);   // no touch-era info dialogs in the way
+            e.putBoolean(PreferenceKeys.PanoramaInfoPreferenceKey, true);
+        }
+        e.apply();
+        if( video != main_activity.getPreview().isVideo() ) main_activity.clickedSwitchVideo(null);
+        main_activity.updateForSettings(true);
+        ponySyncChip();
+    }
+
+    // ---------------------------------------------------------------- PonyDroidOS: the outer screen viewfinder
+    /** Up to 30 times a second (Settings > Viewfinder > Outer screen frame rate), the middle band of the viewfinder (128 x 36, greyscale) goes to Outer Lab, which shows it
+     *  on the outer screen (only ROM-signed apps can send or receive it). Settings > Viewfinder > Outer screen viewfinder. */
+    private boolean ponyVf; private android.graphics.Bitmap ponyVfBmp; private long ponyVfEvery = 33;
+    private final int[] ponyVfPx = new int[128 * 36];
+    public void ponyVfStart() {
+        if( !ponyVfWanted() ) return;
+        ponyVf = true;
+        int fps = 30;
+        try { fps = Integer.parseInt(PreferenceManager.getDefaultSharedPreferences(main_activity).getString("pony_outer_vf_fps", "30")); } catch(Throwable ignored) { }
+        ponyVfEvery = 1000 / Math.max(5, Math.min(30, fps));
+        View root = main_activity.findViewById(android.R.id.content);
+        root.removeCallbacks(ponyVfTick); root.postDelayed(ponyVfTick, 600);
+    }
+    /** Key 9 / the top row's Outer is about the lid-open mirror; with the lid closed it's the only viewfinder there is. */
+    private boolean ponyVfWanted() {
+        return main_activity.ponyLidIsClosed() || PreferenceManager.getDefaultSharedPreferences(main_activity).getBoolean("pony_outer_vf", true);
+    }
+    /** After the lid or the setting changed. */
+    public void ponyVfSync() {
+        if( ponyVfWanted() ) { if( !ponyVf ) ponyVfStart(); } else ponyVfStop();
+    }
+    public void ponyVfStop() {
+        if( !ponyVf ) return;
+        ponyVf = false;
+        main_activity.findViewById(android.R.id.content).removeCallbacks(ponyVfTick);
+        ponyVfLast = null;
+        try {
+            main_activity.sendBroadcast(new android.content.Intent("org.ponydroidos.outerlab.VIEWFINDER").setPackage("org.ponydroidos.outerlab").putExtra("end", true));
+        } catch(Throwable ignored) { }
+    }
+    private byte[] ponyVfLast;
+    private final Runnable ponyVfTick = new Runnable() {
+        @Override public void run() {
+            if( !ponyVf ) return;
+            View root = main_activity.findViewById(android.R.id.content);
+            View v = main_activity.getPreview().getView();
+            if( v instanceof android.view.TextureView && v.getWidth() > 0 && main_activity.hasWindowFocus()
+                    && main_activity.getPreview().getCameraController() != null ) {
+                int bw = 128, bh = Math.max(36, 128 * v.getHeight() / v.getWidth());
+                if( ponyVfBmp == null || ponyVfBmp.getHeight() != bh ) ponyVfBmp = android.graphics.Bitmap.createBitmap(bw, bh, android.graphics.Bitmap.Config.ARGB_8888);
+                android.graphics.Bitmap b = ((android.view.TextureView) v).getBitmap(ponyVfBmp);
+                if( b != null ) {
+                    b.getPixels(ponyVfPx, 0, 128, 0, (bh - 36) / 2, 128, 36);   // the middle band
+                    byte[] g = new byte[128 * 36];
+                    for( int i = 0; i < g.length; i++ ) {
+                        int c = ponyVfPx[i];
+                        g[i] = (byte) ((((c >> 16) & 255) * 77 + ((c >> 8) & 255) * 150 + (c & 255) * 29) >> 8);
+                    }
+                    ponyVfLast = g;
+                }
+            }
+            // K9i: while a photo is taken the preview can't be read (or the window loses focus for a moment): keep
+            // sending the last frame, so Outer Lab doesn't give up and show its clock; the shutter flash goes out regardless
+            if( ponyVfLast != null ) {
+                byte[] g = ponyVfLast;
+                if( android.os.SystemClock.uptimeMillis() - PonyOverlay.lastFlash < 220 ) { g = new byte[g.length]; java.util.Arrays.fill(g, (byte) 255); }
+                try {
+                    main_activity.sendBroadcast(new android.content.Intent("org.ponydroidos.outerlab.VIEWFINDER")
+                            .setPackage("org.ponydroidos.outerlab").putExtra("gray", g).putExtra("w", 128).putExtra("h", 36));
+                } catch(Throwable ignored) { }
+            }
+            root.postDelayed(this, ponyVfEvery);   // not tied to drawing: keeps going while the window is busy
+        }
+    };
+
+    // ---------------------------------------------------------------- PonyDroidOS: QR codes
+    private boolean ponyQr; private boolean ponyQrBusy; private long ponyQrSince;
+    private boolean ponyQrWatch;                 // the quiet watch: notices codes without being asked
+    private String ponyQrFound; private long ponyQrFoundAt;   // the last code seen, for 5
+    private String ponyQrToasted; private long ponyQrToastedAt;
+
+    /** Quietly watch the viewfinder for QR codes (photo modes only, about once a second, off the main thread).
+     *  A code shows a small "press 5" hint; nothing pops up by itself. Settings > Viewfinder > Notice QR codes. */
+    public void ponyQrWatchStart() {
+        if( !PreferenceManager.getDefaultSharedPreferences(main_activity).getBoolean("pony_qr_watch", true) ) return;
+        ponyQrWatch = true;
+        View root = main_activity.findViewById(android.R.id.content);
+        root.removeCallbacks(ponyQrTick); root.postDelayed(ponyQrTick, 1500);
+    }
+    public void ponyQrWatchStop() {
+        ponyQrWatch = false;
+        if( !ponyQr ) main_activity.findViewById(android.R.id.content).removeCallbacks(ponyQrTick);
+    }
+    private final java.util.concurrent.ExecutorService ponyQrExec = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    /** Reads QR codes from the viewfinder (a small frame twice a second, decoded off the main thread) until one is
+     *  found, Back, another mode, or 60 s. */
+    public void ponyStartQr() {
+        if( ponyQr || main_activity.getPreview().isVideo() ) {   // (the explicit scan, from the * menu)
+            if( main_activity.getPreview().isVideo() ) main_activity.getPreview().showToast(tr(R.string.pony_switch_to_a_photo_mode_to_scan), true);
+            return;
+        }
+        ponyQr = true; ponyQrSince = android.os.SystemClock.uptimeMillis();
+        if( main_activity.ponyOverlay != null ) main_activity.ponyOverlay.setMode("QR code");
+        main_activity.getPreview().showToast(tr(R.string.pony_point_at_a_qr_code), true);
+        View root = main_activity.findViewById(android.R.id.content);
+        root.removeCallbacks(ponyQrTick); root.post(ponyQrTick);
+    }
+
+    public void ponyStopQr() {
+        ponyQr = false;
+        View root = main_activity.findViewById(android.R.id.content);
+        root.removeCallbacks(ponyQrTick);
+        if( ponyQrWatch ) root.postDelayed(ponyQrTick, 3000);   // back to the quiet watch
+        ponySyncChip();
+    }
+
+    public boolean ponyQrOn() { return ponyQr; }
+
+    private final Runnable ponyQrTick = new Runnable() {
+        @Override public void run() {
+            if( !ponyQr && !ponyQrWatch ) return;
+            View root = main_activity.findViewById(android.R.id.content);
+            if( ponyQr && android.os.SystemClock.uptimeMillis() - ponyQrSince > 60_000 ) { ponyStopQr(); main_activity.getPreview().showToast(tr(R.string.pony_no_qr_code_found), true); return; }
+            View v = main_activity.getPreview().getView();
+            boolean look = ponyQr || (!main_activity.getPreview().isVideo() && main_activity.hasWindowFocus()   // not under a menu, not while filming
+                    && main_activity.getPreview().getCameraController() != null);
+            if( look && !ponyQrBusy && v instanceof android.view.TextureView && v.getWidth() > 0 ) {
+                float k = Math.min(1f, 640f / Math.max(v.getWidth(), v.getHeight()));
+                final android.graphics.Bitmap b = ((android.view.TextureView) v).getBitmap((int) (v.getWidth() * k), (int) (v.getHeight() * k));
+                if( b != null ) {
+                    ponyQrBusy = true;
+                    ponyQrExec.execute(() -> {
+                        String text = null;
+                        try {
+                            int w = b.getWidth(), h = b.getHeight(); int[] px = new int[w * h];
+                            b.getPixels(px, 0, w, 0, 0, w, h); b.recycle();
+                            com.google.zxing.BinaryBitmap bb = new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(
+                                    new com.google.zxing.RGBLuminanceSource(w, h, px)));
+                            java.util.Map<com.google.zxing.DecodeHintType, Object> hints = new java.util.EnumMap<>(com.google.zxing.DecodeHintType.class);
+                            hints.put(com.google.zxing.DecodeHintType.POSSIBLE_FORMATS, java.util.Collections.singletonList(com.google.zxing.BarcodeFormat.QR_CODE));
+                            hints.put(com.google.zxing.DecodeHintType.TRY_HARDER, Boolean.TRUE);
+                            text = new com.google.zxing.qrcode.QRCodeReader().decode(bb, hints).getText();
+                        }
+                        catch(Throwable ignored) { }
+                        final String found = text;
+                        root.post(() -> {
+                            ponyQrBusy = false;
+                            if( found == null ) return;
+                            if( ponyQr ) { ponyStopQr(); ponyQrDialog(found); return; }
+                            long now = android.os.SystemClock.uptimeMillis();   // the quiet watch: a hint, once per code
+                            ponyQrFound = found; ponyQrFoundAt = now;
+                            if( !found.equals(ponyQrToasted) || now - ponyQrToastedAt > 15_000 ) {
+                                ponyQrToasted = found; ponyQrToastedAt = now;
+                                String shown = found.replaceFirst("(?i)^https?://(www\\.)?", "");
+                                if( shown.length() > 28 ) shown = shown.substring(0, 27) + "…";
+                                main_activity.getPreview().showToast(tr(R.string.pony_qr_code_press_5_to_open_it, shown), true);
+                            }
+                        });
+                    });
+                }
+            }
+            root.postDelayed(this, ponyQr ? 500 : 1200);
+        }
+    };
+
+    /** The system's dialog for what the code says: Open, Copy, Share, Cancel. */
+    private void ponyQrDialog(String text) {
+        final android.content.Context c = PonyMenus.sys(main_activity);
+        android.net.Uri u = null;
+        String t = text.trim();
+        if( t.matches("(?i)^(https?|tel|mailto|smsto?|geo|market|wifi):.*") ) u = android.net.Uri.parse(t);
+        else if( t.matches("(?i)^www\\..*") ) u = android.net.Uri.parse("http://" + t);
+        final android.net.Uri link = u;
+        java.util.List<String> labels = new java.util.ArrayList<>(); java.util.List<Runnable> acts = new java.util.ArrayList<>();
+        if( link != null && !t.toLowerCase(java.util.Locale.ROOT).startsWith("wifi:") ) {
+            labels.add("Open"); acts.add(() -> {
+                try { main_activity.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, link)); }
+                catch(Throwable e) { main_activity.getPreview().showToast(tr(R.string.pony_no_app_can_open_this), true); }
+            });
+        }
+        labels.add("Copy"); acts.add(() -> {
+            android.content.ClipboardManager cm = main_activity.getSystemService(android.content.ClipboardManager.class);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("QR code", text));
+            main_activity.getPreview().showToast(tr(R.string.pony_copied), true);
+        });
+        labels.add("Share"); acts.add(() -> main_activity.startActivity(android.content.Intent.createChooser(
+                new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), "Share")));
+        labels.add("Cancel"); acts.add(() -> { });
+        android.widget.TextView head = new android.widget.TextView(c);
+        int pad = (int) (22 * main_activity.getResources().getDisplayMetrics().density);
+        head.setPadding(pad, pad, pad, pad / 3);
+        head.setTextAppearance(android.R.style.TextAppearance_DeviceDefault_Medium);
+        head.setText(text.length() > 300 ? text.substring(0, 300) + "…" : text);
+        new android.app.AlertDialog.Builder(c).setCustomTitle(head)
+                .setItems(labels.toArray(new String[0]), (d, w) -> acts.get(w).run()).show();
+    }
+
+    // ---------------------------------------------------------------- PonyDroidOS: free space and what still fits
+    /** "SD 12.3 GB · 4,103 photos" or "Phone 2.1 GB · 1 h 52 min of video", for where the camera saves now. */
+    public void ponyUpdateInfo() {
+        if( main_activity.ponyOverlay == null || main_activity.getPreview() == null ) return;
+        try {
+            String vol = net.sourceforge.opencamera.StorageUtils.ponyVolume(main_activity);
+            java.io.File dir = android.os.Environment.getExternalStorageDirectory();
+            boolean sd = !android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(vol);
+            if( sd ) for( android.os.storage.StorageVolume sv : main_activity.getSystemService(android.os.storage.StorageManager.class).getStorageVolumes() )
+                if( vol.equals(sv.getMediaStoreVolumeName()) && sv.getDirectory() != null ) dir = sv.getDirectory();
+            long free = new android.os.StatFs(dir.getPath()).getAvailableBytes();
+            String where = (sd ? "SD " : "Phone ") + String.format(java.util.Locale.ROOT, "%.1f GB", free / 1e9);
+            String fits;
+            if( main_activity.getPreview().isVideo() ) {
+                net.sourceforge.opencamera.preview.VideoProfile vp = main_activity.getPreview().getVideoProfile();
+                long bps = vp == null ? 0 : (long) vp.videoBitRate + vp.audioBitRate;
+                if( bps <= 0 ) fits = "";
+                else {
+                    long secs = free * 8 / bps, h = secs / 3600, m = (secs % 3600) / 60;
+                    fits = (h > 0 ? h + " h " : "") + m + " min of video";
+                }
+            }
+            else {
+                net.sourceforge.opencamera.cameracontroller.CameraController.Size s = main_activity.getPreview().getCurrentPictureSize();
+                long per = s == null ? 0 : Math.max(200_000L, (long) (s.width * (long) s.height * 0.42));   // a JPEG is ~0.4 bytes a pixel here
+                fits = per == 0 ? "" : String.format(java.util.Locale.ROOT, "%,d photos", free / per);
+            }
+            main_activity.ponyOverlay.setInfo(fits.isEmpty() ? where : where + " · " + fits);
+        }
+        catch(Throwable ignored) { }
+    }
+
+    private final Runnable ponyInfoLoop = new Runnable() {
+        @Override public void run() {
+            ponyUpdateInfo();
+            View v = main_activity.findViewById(android.R.id.content);
+            v.removeCallbacks(this); v.postDelayed(this, 10_000);
+        }
+    };
+    public void ponyInfoStart() { ponyInfoLoop.run(); }
+    public void ponyInfoStop() { main_activity.findViewById(android.R.id.content).removeCallbacks(ponyInfoLoop); }
+
+    /** Landscape focuses at infinity (autofocus tends to land on a window's glass or dirt); other stops go back to
+     *  continuous focus, or auto where that's missing. */
+    private void ponyLandscapeFocus(boolean landscape) {
+        net.sourceforge.opencamera.preview.Preview pv = main_activity.getPreview();
+        java.util.List<String> fv = pv.getSupportedFocusValues();
+        if( fv == null ) return;
+        String now = pv.getCurrentFocusValue();
+        if( landscape ) {
+            if( fv.contains("focus_mode_infinity") && !"focus_mode_infinity".equals(now) ) pv.updateFocus("focus_mode_infinity", true, false);
+        }
+        else if( "focus_mode_infinity".equals(now) ) {
+            pv.updateFocus(fv.contains("focus_mode_continuous_picture") ? "focus_mode_continuous_picture" : "focus_mode_auto", true, false);
+        }
+    }
+
+    /** Top row, key 1: self-timer Off, 3, 5, 10 s. */
+    private void ponyCycleTimer() {
+        android.content.SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(main_activity);
+        java.util.List<String> have = java.util.Arrays.asList(main_activity.getResources().getStringArray(R.array.preference_timer_values));
+        java.util.List<String> steps = new java.util.ArrayList<>();
+        for( String s : new String[]{"0", "3", "5", "10"} ) if( have.contains(s) ) steps.add(s);
+        int i = (steps.indexOf(sp.getString(PreferenceKeys.TimerPreferenceKey, "0")) + 1) % steps.size();
+        sp.edit().putString(PreferenceKeys.TimerPreferenceKey, steps.get(i)).apply();
+        main_activity.getPreview().showToast(tr(R.string.pony_self_timer_2, "0".equals(steps.get(i)) ? "off" : steps.get(i) + " s"), true);
+    }
+
+    /** Top row, key 3: the grid choices in turn. */
+    private void ponyCycleGrid() {
+        android.content.SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(main_activity);
+        String[] v = main_activity.getResources().getStringArray(R.array.preference_grid_values), e = main_activity.getResources().getStringArray(R.array.preference_grid_entries);
+        int i = (java.util.Arrays.asList(v).indexOf(sp.getString(PreferenceKeys.ShowGridPreferenceKey, "preference_grid_none")) + 1) % v.length;
+        sp.edit().putString(PreferenceKeys.ShowGridPreferenceKey, v[i]).apply();
+        main_activity.updateForSettings(false);
+        main_activity.getPreview().showToast(tr(R.string.pony_grid_2, e[i]), true);
+    }
+
+    /** The mode chip shows where the wheel is (after the camera opens, or settings changed it). */
+    public void ponySyncChip() {
+        if( main_activity.ponyOverlay == null || main_activity.getPreview() == null ) return;
+        try {
+            java.util.List<String[]> w = ponyWheel();
+            if( w != null ) main_activity.ponyOverlay.setMode(w.get(ponyWheelNow(w))[0]);
+            ponyUpdateInfo();
+        }
+        catch(Throwable ignored) { }
+    }
+
+    // ---------------------------------------------------------------- PonyDroidOS: the shutter keys
+    private int ponyShutterKey = -1; private boolean ponyHolding; private long ponyShotAt, ponyBusyAt;
+    private static final long PONY_HOLD_MS = 450, PONY_FOCUS_WINDOW_MS = 4000, PONY_HOLD_GAP_MS = 1500;
+
+    private void ponyShutterDown(int keyCode) {
+        View root = main_activity.findViewById(android.R.id.content);
+        ponyShutterKey = keyCode; ponyHolding = false;
+        root.removeCallbacks(ponyHoldStart); root.removeCallbacks(ponyHoldLoop);
+        if( main_activity.getPreview().isVideo() ) return;   // video: a tap on release starts / stops recording
+        root.postDelayed(ponyHoldStart, PONY_HOLD_MS);
+    }
+
+    /** Returns true when the key was one of ours (so it's consumed). */
+    public boolean ponyShutterUp(int keyCode) {
+        if( keyCode != ponyShutterKey ) return false;
+        View root = main_activity.findViewById(android.R.id.content);
+        root.removeCallbacks(ponyHoldStart); root.removeCallbacks(ponyHoldLoop);
+        ponyShutterKey = -1;
+        if( ponyHolding ) { ponyHolding = false; return true; }   // the hold ends with the key
+        net.sourceforge.opencamera.preview.Preview pv = main_activity.getPreview();
+        if( pv.isVideo() ) { main_activity.takePicture(false); return true; }   // video: straight away
+        if( keyCode != KeyEvent.KEYCODE_DPAD_CENTER && keyCode != KeyEvent.KEYCODE_ENTER ) {
+            ponyFocusThenShoot();
+            return true;
+        }
+        // the centre key: focus first; a second press while it's in focus (green square) takes the photo
+        long now = android.os.SystemClock.uptimeMillis();
+        if( pv.ponyFocusResult == 1 && now - pv.ponyFocusAt < PONY_FOCUS_WINDOW_MS && pv.ponyFocusAt > ponyShotAt ) {
+            ponyShotAt = now;
+            main_activity.takePicture(false);
+        }
+        else if( pv.isFocusWaiting() ) { /* still focusing: wait for the square */ }
+        else pv.requestAutoFocus();   // green = in focus (press again to shoot), red = missed (press again to retry)
+        return true;
+    }
+
+    /** 0, the side key, the outer side key: focus first, then shoot as soon as focus answers (or after 3.3 s anyway). */
+    public void ponyFocusThenShoot() {
+        final net.sourceforge.opencamera.preview.Preview pv = main_activity.getPreview();
+        if( pv.isVideo() ) { main_activity.takePicture(false); return; }
+        final long asked = android.os.SystemClock.uptimeMillis();
+        pv.requestAutoFocus();
+        final View r3 = main_activity.findViewById(android.R.id.content);
+        r3.postDelayed(new Runnable() {
+            @Override public void run() {
+                long now = android.os.SystemClock.uptimeMillis();
+                if( pv.ponyFocusAt >= asked || now - asked > 3300 ) { ponyShotAt = now; main_activity.takePicture(false); }
+                else r3.postDelayed(this, 80);
+            }
+        }, 80);
+    }
+
+    /** K8z: the side key with the lid closed (from Outer Lab): tap = photo (or start / stop video in Video), hold =
+     *  record / stop (switching to Video first if needed), double tap = leave the camera. */
+    public void ponyRemote(String k) {
+        net.sourceforge.opencamera.preview.Preview pv = main_activity.getPreview();
+        if( pv.getCameraController() == null ) return;
+        // Jecka (Dec 20): lid closed = single tap only, in the mode set before closing: a photo, or start / stop recording.
+        // Hold and double tap do nothing here (Photo and Video are separate entries in the outer launcher).
+        if( "hold".equals(k) ) { main_activity.ponyLeaveLid(); return; }   // K9i (Jecka): hold = back out of the camera, like every outer applet
+        if( !"tap".equals(k) ) return;
+        if( pv.isVideo() ) main_activity.takePicture(false);
+        else ponyFocusThenShoot();
+    }
+
+    /** Held past PONY_HOLD_MS: keep trying to focus, shoot once it's sharp, then keep shooting while held. */
+    private final Runnable ponyHoldStart = new Runnable() {
+        @Override public void run() {
+            ponyHolding = true;
+            main_activity.getPreview().requestAutoFocus();
+            main_activity.findViewById(android.R.id.content).postDelayed(ponyHoldLoop, 300);
+        }
+    };
+    private final Runnable ponyHoldLoop = new Runnable() {
+        @Override public void run() {
+            if( !ponyHolding ) return;
+            View root = main_activity.findViewById(android.R.id.content);
+            net.sourceforge.opencamera.preview.Preview pv = main_activity.getPreview();
+            long now = android.os.SystemClock.uptimeMillis();
+            if( pv.isTakingPhoto() ) ponyBusyAt = now;   // the pause counts from when the last photo was really done
+            if( pv.isTakingPhoto() || pv.isFocusWaiting() ) { root.postDelayed(this, 150); return; }   // busy: look again soon
+            if( now - Math.max(ponyShotAt, ponyBusyAt) < PONY_HOLD_GAP_MS ) { root.postDelayed(this, 100); return; }   // let the last one sink in
+            boolean sharp = pv.ponyFocusResult == 1 && now - pv.ponyFocusAt < PONY_FOCUS_WINDOW_MS;
+            if( !sharp ) {   // missed (red): a short pause, then try again
+                if( now - pv.ponyFocusAt > 600 || pv.ponyFocusResult != 2 ) pv.requestAutoFocus();
+                root.postDelayed(this, 700);
+                return;
+            }
+            ponyShotAt = now; main_activity.takePicture(false);   // sharp: one photo, then the pause
+            root.postDelayed(this, 250);
+        }
+    };
+
     public void onKeyUp(int keyCode, KeyEvent event) {
         if( MyDebug.LOG )
             Log.d(TAG, "onKeyUp: " + keyCode);
+        if( ponyShutterUp(keyCode) ) return;   // PonyDroidOS
         if( keyCode == KeyEvent.KEYCODE_VOLUME_UP )
             keydown_volume_up = false;
         else if( keyCode == KeyEvent.KEYCODE_VOLUME_DOWN )

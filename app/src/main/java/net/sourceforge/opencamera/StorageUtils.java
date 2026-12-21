@@ -365,6 +365,24 @@ public class StorageUtils {
         }
     }
 
+    /** PonyDroidOS: photos and videos go to the microSD card when one is in (and "Save to microSD" is on, the
+     *  default), internal storage otherwise. Returns the MediaStore volume name to save into. */
+    public static String ponyVolume(Context context) {
+        try {
+            if( !PreferenceManager.getDefaultSharedPreferences(context).getBoolean("pony_save_sd", true) )
+                return MediaStore.VOLUME_EXTERNAL_PRIMARY;
+            android.os.storage.StorageManager sm = context.getSystemService(android.os.storage.StorageManager.class);
+            for( android.os.storage.StorageVolume v : sm.getStorageVolumes() ) {
+                if( v.isRemovable() && android.os.Environment.MEDIA_MOUNTED.equals(v.getState()) && v.getMediaStoreVolumeName() != null )
+                    return v.getMediaStoreVolumeName();
+            }
+        }
+        catch(Throwable e) {
+            Log.e(TAG, "ponyVolume: " + e);
+        }
+        return MediaStore.VOLUME_EXTERNAL_PRIMARY;
+    }
+
     public boolean isUsingSAF() {
         {
             SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
@@ -378,7 +396,7 @@ public class StorageUtils {
     // only valid if !isUsingSAF()
     String getSaveLocation() {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
-        return sharedPreferences.getString(PreferenceKeys.SaveLocationPreferenceKey, "OpenCamera");
+        return sharedPreferences.getString(PreferenceKeys.SaveLocationPreferenceKey, "Camera");
     }
 
     // only valid if isUsingSAF()

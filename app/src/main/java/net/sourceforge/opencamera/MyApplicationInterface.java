@@ -361,7 +361,7 @@ public class MyApplicationInterface extends BasicApplicationInterface {
 
     public Uri createOutputVideoMediaStore(boolean is_preshot, String extension, Date date) throws IOException {
         Uri folder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ?
-                MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) :
+                MediaStore.Video.Media.getContentUri(StorageUtils.ponyVolume(main_activity)) :
                 MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
         ContentValues contentValues = new ContentValues();
         String filename = storageUtils.createMediaFilename(is_preshot ? StorageUtils.MEDIA_TYPE_PRESHOT : StorageUtils.MEDIA_TYPE_VIDEO, "", 0, "." + extension, date);
@@ -1964,8 +1964,26 @@ public class MyApplicationInterface extends BasicApplicationInterface {
         return main_activity.is_test;
     }
 
+    /** PonyDroidOS: where the camera measures light. "centre" (default, like a feature phone): the middle of the
+     *  frame counts, so a subject in front of a bright window comes out right; "whole": the camera's own average. */
+    public static void ponyMetering(MainActivity a) {
+        try {
+            net.sourceforge.opencamera.cameracontroller.CameraController cc = a.getPreview().getCameraController();
+            if( cc == null ) return;
+            String m = PreferenceManager.getDefaultSharedPreferences(a).getString("pony_metering", "centre");
+            if( "centre".equals(m) ) {
+                java.util.List<net.sourceforge.opencamera.cameracontroller.CameraController.Area> areas = new java.util.ArrayList<>();
+                areas.add(new net.sourceforge.opencamera.cameracontroller.CameraController.Area(new android.graphics.Rect(-300, -300, 300, 300), 1000));
+                cc.setFocusAndMeteringArea(areas);
+            }
+            else cc.clearFocusAndMetering();
+        }
+        catch(Throwable e) { Log.e(TAG, "ponyMetering: " + e); }
+    }
+
     @Override
     public void cameraSetup() {
+        ponyMetering(main_activity);   // PonyDroidOS: centre metering by default
         main_activity.cameraSetup();
         drawPreview.clearContinuousFocusMove();
         // Need to cause drawPreview.updateSettings(), otherwise icons like HDR won't show after force-restart, because we only
@@ -2320,7 +2338,7 @@ public class MyApplicationInterface extends BasicApplicationInterface {
                                 }
                                 else {
                                     Uri folder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ?
-                                            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) :
+                                            MediaStore.Video.Media.getContentUri(StorageUtils.ponyVolume(main_activity)) :
                                             MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
                                     ContentValues contentValues = new ContentValues();
                                     contentValues.put(MediaStore.Video.Media.DISPLAY_NAME, subtitle_filename);
@@ -3813,6 +3831,7 @@ public class MyApplicationInterface extends BasicApplicationInterface {
         last_images_type = LastImagesType.MEDIASTORE;
         LastImage last_image = new LastImage(uri, share);
         last_images.add(last_image);
+        if( sharedPreferences.getBoolean("pony_doc", false) && !main_activity.getPreview().isVideo() ) PonyDoc.process(main_activity, uri);   // PonyDroidOS: Document
     }
 
     void clearLastImages() {

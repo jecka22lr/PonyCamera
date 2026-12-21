@@ -379,6 +379,9 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
     private long focus_complete_time = -1;
     private long focus_started_time = -1;
     private int focus_success = FOCUS_DONE;
+    /** PonyDroidOS: the last autofocus result (0 none yet, 1 in focus, 2 missed) and when, for the centre key's
+     *  focus-then-shoot and hold-to-shoot. */
+    public volatile int ponyFocusResult; public volatile long ponyFocusAt;
     private static final int FOCUS_WAITING = 0;
     private static final int FOCUS_SUCCESS = 1;
     private static final int FOCUS_FAILED = 2;
@@ -4343,7 +4346,7 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
 			Log.d(TAG, "surface frame " + mHolder.getSurfaceFrame().width() + ", " + mHolder.getSurfaceFrame().height());*/
 
         if( this.focus_success != FOCUS_DONE ) {
-            if( focus_complete_time != -1 && System.currentTimeMillis() > focus_complete_time + 1000 ) {
+            if( focus_complete_time != -1 && System.currentTimeMillis() > focus_complete_time + 2500 ) {   // PonyDroidOS: the square stays 2.5 s
                 focus_success = FOCUS_DONE;
             }
         }
@@ -5003,6 +5006,13 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
             else {
                 selected_fps = chooseBestPreviewFps(fps_ranges);
             }
+        }
+        if( !this.is_video && !camera_controller.isCameraExtension()
+                && android.preference.PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean("pony_night", false) ) {
+            // PonyDroidOS Night: let the exposure go long (down to 7 fps) but no higher than 24, and keep it steady there
+            int[] best = null;
+            for( int[] r : fps_ranges ) if( r[1] >= 15000 && r[1] <= 24000 && (best == null || r[0] < best[0]) ) best = r;
+            if( best != null ) selected_fps = best;
         }
         if( selected_fps != null ) {
             if( MyDebug.LOG )
@@ -7032,6 +7042,7 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
                 // do this so we get the focus box, for focus modes that support focus area, but don't support autofocus
                 focus_success = FOCUS_SUCCESS;
                 focus_complete_time = System.currentTimeMillis();
+                ponyFocusResult = 1; ponyFocusAt = android.os.SystemClock.uptimeMillis();
                 // n.b., don't set focus_started_time as that may be used for application to show autofocus animation
             }
         }
@@ -7109,6 +7120,7 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
         else {
             focus_success = success ? FOCUS_SUCCESS : FOCUS_FAILED;
             focus_complete_time = System.currentTimeMillis();
+            ponyFocusResult = success ? 1 : 2; ponyFocusAt = android.os.SystemClock.uptimeMillis();
         }
         if( manual && !cancelled && ( success || applicationInterface.isTestAlwaysFocus() ) ) {
             successfully_focused = true;
@@ -8154,6 +8166,17 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
     private final Handler fake_toast_handler = new Handler();
     private TextView active_fake_toast = null;
 
+    /** PonyDroidOS: on-screen messages sit on a faint black box (about 40 %), so they read over QR codes and bright
+     *  scenes. Wraps the text instead of filling the screen; offset_y (used to push the text down) becomes a shift. */
+    private void ponyToastBox(TextView t, int offset_y) {
+        float d = getResources().getDisplayMetrics().density;
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0x66000000); bg.setCornerRadius(10 * d);
+        t.setBackground(bg);
+        t.setPadding((int) (14 * d), (int) (8 * d), (int) (14 * d), (int) (8 * d));
+        t.setTranslationY(offset_y / 2f);
+    }
+
     public void clearActiveFakeToast() {
         clearActiveFakeToast(false);
     }
@@ -8300,7 +8323,7 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
                         if( MyDebug.LOG )
                             Log.d(TAG, "re-use fake toast: " + active_fake_toast);
                         active_fake_toast.setText(message);
-                        active_fake_toast.setPadding(0, offset_y, 0, 0);
+                        ponyToastBox(active_fake_toast, offset_y);   // PonyDroidOS
                         active_fake_toast.invalidate(); // make sure the view is redrawn
                     }
                     else {
@@ -8309,12 +8332,13 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
                         final View view = LayoutInflater.from(activity).inflate(R.layout.toast_textview, null);
                         active_fake_toast = view.findViewById(R.id.text_view);
                         active_fake_toast.setShadowLayer(shadow_radius, 0.0f, 0.0f, Color.BLACK);
-                        active_fake_toast.setPadding(0, offset_y, 0, 0);
+                        ponyToastBox(active_fake_toast, offset_y);   // PonyDroidOS: a faint box, readable over anything
                         active_fake_toast.setText(message);
                         if( MyDebug.LOG )
                             Log.d(TAG, "create new fake toast: " + active_fake_toast);
                         final FrameLayout rootLayout = activity.findViewById(android.R.id.content);
-                        rootLayout.addView(active_fake_toast);
+                        rootLayout.addView(active_fake_toast, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                                FrameLayout.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER));   // PonyDroidOS: just the text and its box
                     }
 
                     // in theory the fake_toast_handler should only have a callback on it if re-using an existing fake toast,
@@ -9204,7 +9228,7 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
                 // see https://stackoverflow.com/questions/29550508/espresso-freezing-on-view-with-looping-animation
                 return 32;
             }
-            return 16;
+            return 33;   // PonyDroidOS: the viewfinder itself comes at 30 fps; 60 redraws a second only kept a core busy
         }
         // old behaviour: avoid overloading ui thread when taking photo
         return this.isTakingPhoto() ? 500 : 100;

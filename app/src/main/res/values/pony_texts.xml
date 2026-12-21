@@ -1,0 +1,403 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PonyDroidOS: the English texts. Translations go through Weblate, not by hand. %1$s, %2$s are blanks: keep every one, in any order. -->
+<resources>
+
+    <!-- MainActivity.java -->
+    <string name="pony_auto">Auto</string>
+    <string name="pony_when_you_close_the_lid">When you close the lid</string>
+    <string name="pony_keep_the_camera_on_and_take_photos">Keep the camera on and take photos with the outer screen as the viewfinder, or let the phone sleep?</string>
+    <string name="pony_viewfinder_on">Viewfinder ON</string>
+    <string name="pony_sleep">Sleep</string>
+
+    <!-- PonyAlbums.java -->
+    <string name="pony_pick_a_photo">Pick a photo</string>
+    <string name="pony_gallery">Gallery</string>
+    <!-- 1 = l.size(); 2 = (l.size() == 1 ? " album" : " albums") -->
+    <string name="pony_gallery_2">"Gallery  ·  %1$s%2$s"</string>
+    <string name="pony_downloads">Downloads</string>
+
+    <!-- PonyDoc.java -->
+    <string name="pony_dcim_camera">DCIM/Camera/</string>
+    <string name="pony_document_saved">Document saved</string>
+    <string name="pony_couldnt_make_the_document_copy">Couldn\'t make the document copy</string>
+
+    <!-- PonyEditor.java -->
+    <string name="pony_t_none">None</string>
+    <string name="pony_sepia">Sepia</string>
+    <string name="pony_vivid">Vivid</string>
+    <string name="pony_cool">Cool</string>
+    <string name="pony_warm">Warm</string>
+    <string name="pony_vintage">Vintage</string>
+    <string name="pony_faded">Faded</string>
+    <string name="pony_noir">Noir</string>
+    <string name="pony_punch">Punch</string>
+    <string name="pony_brightness">Brightness</string>
+    <string name="pony_contrast">Contrast</string>
+    <string name="pony_saturation">Saturation</string>
+    <string name="pony_warmth">Warmth</string>
+    <string name="pony_t_1_rotate">1 Rotate</string>
+    <string name="pony_t_2_flip">2 Flip</string>
+    <string name="pony_t_3_crop">3 Crop</string>
+    <string name="pony_t_4_adjust">4 Adjust</string>
+    <string name="pony_t_5_filter">5 Filter</string>
+    <string name="pony_t_6_auto">6 Auto</string>
+    <string name="pony_t_7_resize">7 Resize</string>
+    <string name="pony_t_8_text">8 Text</string>
+    <string name="pony_t_9_date">9 Date</string>
+    <string name="pony_stickers">* Stickers</string>
+    <string name="pony_t_0_layers">0 Layers</string>
+    <string name="pony_save"># Save</string>
+    <string name="pony_film_orange">Film orange</string>
+    <string name="pony_white">White</string>
+    <string name="pony_black">Black</string>
+    <string name="pony_yellow">Yellow</string>
+    <string name="pony_pink">Pink</string>
+    <string name="pony_cyan">Cyan</string>
+    <string name="pony_lime">Lime</string>
+    <string name="pony_lilac">Lilac</string>
+    <string name="pony_mono">Mono</string>
+    <string name="pony_sans">Sans</string>
+    <string name="pony_serif">Serif</string>
+    <string name="pony_condensed">Condensed</string>
+    <string name="pony_no_backdrop">No backdrop</string>
+    <string name="pony_glow">Glow</string>
+    <string name="pony_dark_box">Dark box</string>
+    <string name="pony_light_box">Light box</string>
+    <string name="pony_outline">Outline</string>
+    <string name="pony_couldnt_open_the_photo">Couldn\'t open the photo</string>
+    <string name="pony_flip">Flip</string>
+    <string name="pony_left_right">Left ↔ right</string>
+    <string name="pony_upside_down">Upside down</string>
+    <string name="pony_auto_enhance_off">Auto-enhance off</string>
+    <string name="pony_auto_enhanced">Auto-enhanced</string>
+    <string name="pony_nothing_placed_yet_8_text_9_date">Nothing placed yet: 8 text, 9 date, * stickers</string>
+    <string name="pony_edited_photo">Edited photo</string>
+    <string name="pony_save_a_copy">Save a copy</string>
+    <string name="pony_leave_without_saving">Leave without saving</string>
+    <string name="pony_undo_all_changes">Undo all changes</string>
+    <string name="pony_keep_editing">Keep editing</string>
+    <string name="pony_all_changes_undone">All changes undone</string>
+    <string name="pony_couldnt_open_that_sticker">Couldn\'t open that sticker</string>
+    <string name="pony_removed">Removed</string>
+    <string name="pony_free_as_it_is_now">Free (as it is now)</string>
+    <string name="pony_square_1_1">Square 1:1</string>
+    <string name="pony_crop_shape">Crop shape</string>
+    <string name="pony_d_pad_moves_2_bigger_8_smaller">D-pad moves, 2 bigger, 8 smaller, centre crops</string>
+    <string name="pony_text">Text</string>
+    <string name="pony_change_text">Change text</string>
+    <string name="pony_dd_mm_yyyy">dd/MM/yyyy</string>
+    <string name="pony_dd_mmm_yyyy">dd MMM yyyy</string>
+    <string name="pony_full_size">Full size</string>
+    <string name="pony_size_when_saved">Size when saved</string>
+    <!-- 1 = l[w] -->
+    <string name="pony_saves_at">Saves at %1$s</string>
+    <string name="pony_saving">Saving...</string>
+    <string name="pony_not_enough_memory_try_a_smaller_size">not enough memory, try a smaller size (7)</string>
+    <!-- 1 = why -->
+    <string name="pony_couldnt_save">Couldn\'t save: %1$s</string>
+    <string name="pony_crop_d_pad_moves_2_8_size">Crop: d-pad moves, 2 / 8 size, centre</string>
+    <string name="pony_adjust_pick_change_centre">Adjust: ▲▼ pick, ◀▶ change, centre</string>
+    <string name="pony_filter_choose_centre_keeps_it">Filter: ◀▶ choose, centre keeps it</string>
+    <string name="pony_sticker_d_pad_moves_centre_done">Sticker: d-pad moves, centre done</string>
+    <string name="pony_stamp_d_pad_moves_centre_done">Stamp: d-pad moves, centre done</string>
+    <string name="pony_edit_0_undo_all_back_leaves">"Edit  ·  0 undo all  ·  Back leaves"</string>
+    <string name="pony_auto_2">Auto ✓</string>
+    <string name="pony_bigger">Bigger</string>
+    <string name="pony_smaller">Smaller</string>
+    <string name="pony_turn_left">Turn left</string>
+    <string name="pony_turn_right">Turn right</string>
+    <string name="pony_swap">Swap</string>
+    <string name="pony_remove">Remove</string>
+    <string name="pony_next">Next</string>
+    <string name="pony_colour">Colour</string>
+    <string name="pony_font">Font</string>
+    <string name="pony_backdrop">Backdrop</string>
+    <string name="pony_format">Format</string>
+    <string name="pony_edit_text">Edit text</string>
+    <string name="pony_centre_crops_back_cancels">"Centre crops  ·  Back cancels"</string>
+
+    <!-- PonyGallery.java -->
+    <string name="pony_camera">Camera</string>
+    <string name="pony_no_photos_yet">No photos yet</string>
+    <string name="pony_dcim_camera_2" formatted="false">DCIM/Camera%</string>
+    <string name="pony_no_app_can_open_this">No app can open this</string>
+    <string name="pony_select">Select</string>
+    <string name="pony_select_all">Select all</string>
+    <string name="pony_select_none">Select none</string>
+    <!-- 1 = n -->
+    <string name="pony_share">Share%1$s</string>
+    <string name="pony_copy_to_phone">Copy to phone</string>
+    <string name="pony_copy_to_microsd">Copy to microSD</string>
+    <!-- 1 = n -->
+    <string name="pony_delete">Delete%1$s</string>
+    <string name="pony_done_selecting">Done selecting</string>
+    <string name="pony_all_albums">All albums</string>
+    <string name="pony_share_2">Share</string>
+    <!-- 1 = e.getMessage() -->
+    <string name="pony_couldnt_delete">Couldn\'t delete: %1$s</string>
+    <!-- 1 = t.size() -->
+    <string name="pony_copying">Copying %1$s...</string>
+    <!-- 1 = done; 2 = t.size() -->
+    <string name="pony_copied_of">Copied %1$s of %2$s</string>
+    <string name="pony_dcim_camera_3">DCIM/Camera</string>
+
+    <!-- PonyOuterPick.java -->
+    <string name="pony_on_the_outer_screen_now_outer_lab">On the outer screen now (Outer Lab: Picture)</string>
+    <string name="pony_outer_screen_picture">Outer screen picture</string>
+    <string name="pony_d_pad_moves_2_8_size_4">D-pad moves · 2 / 8 size · 4 / 6 darker / brighter · centre sends</string>
+
+    <!-- PonySettings.java -->
+    <string name="pony_camera_settings">Camera settings</string>
+    <string name="pony_photo">Photo</string>
+    <string name="pony_photo_size">Photo size</string>
+    <string name="pony_photo_quality">Photo quality</string>
+    <string name="pony_best_100">Best (100)</string>
+    <string name="pony_high_95">High (95)</string>
+    <string name="pony_normal_90">Normal (90)</string>
+    <string name="pony_smaller_files_85">Smaller files (85)</string>
+    <string name="pony_small_files_75">Small files (75)</string>
+    <string name="pony_self_timer">Self-timer</string>
+    <string name="pony_self_timer_beeps">Self-timer beeps</string>
+    <string name="pony_shutter_sound">Shutter sound</string>
+    <string name="pony_shutter_sound_style">Shutter sound style</string>
+    <string name="pony_android_system">Android (system)</string>
+    <string name="pony_kyocera_stock">Kyocera (stock)</string>
+    <string name="pony_android_classic">Android classic</string>
+    <string name="pony_android_material">Android Material</string>
+    <string name="pony_garakei_chime">Garakei chime</string>
+    <string name="pony_film_slr">Film SLR</string>
+    <string name="pony_document_mode_saves">Document mode saves</string>
+    <string name="pony_ask_on_first_use">Ask on first use</string>
+    <string name="pony_the_photo_and_the_document">The photo and the document</string>
+    <string name="pony_only_the_document">Only the document</string>
+    <string name="pony_date_stamp_on_photos">Date stamp on photos</string>
+    <string name="pony_video">Video</string>
+    <string name="pony_video_resolution">Video resolution</string>
+    <string name="pony_record_sound">Record sound</string>
+    <string name="pony_video_stabilisation">Video stabilisation</string>
+    <string name="pony_steadier_slightly_cropped">Steadier, slightly cropped</string>
+    <string name="pony_storage">Storage</string>
+    <string name="pony_save_to_the_microsd_card">Save to the microSD card</string>
+    <string name="pony_when_a_card_is_in_otherwise_to">When a card is in; otherwise to the phone</string>
+    <string name="pony_folder">Folder</string>
+    <string name="pony_folder_in_dcim">Folder in DCIM</string>
+    <string name="pony_save_location_in_photos">Save location in photos</string>
+    <string name="pony_adds_where_the_photo_was_taken_gps">Adds where the photo was taken (GPS)</string>
+    <string name="pony_viewfinder">Viewfinder</string>
+    <string name="pony_key_hints">Key hints</string>
+    <string name="pony_small_key_numbers_on_the_on_screen">Small key numbers on the on-screen controls</string>
+    <string name="pony_space_left">Space left</string>
+    <string name="pony_free_space_and_how_many_photos_or">Free space and how many photos or minutes of video still fit</string>
+    <string name="pony_notice_qr_codes">Notice QR codes</string>
+    <string name="pony_shows_press_5_to_open_it_when">Shows \"Press 5 to open it\" when one is in view</string>
+    <string name="pony_outer_screen_viewfinder">Outer screen viewfinder</string>
+    <string name="pony_with_the_lid_open_a_mirror_for">With the lid open: a mirror for selfies, uses more power (key 9 in the camera). Always on with the lid closed.</string>
+    <string name="pony_outer_screen_frame_rate">Outer screen frame rate</string>
+    <string name="pony_t_30_fps_smoothest">30 fps (smoothest)</string>
+    <string name="pony_t_24_fps">24 fps</string>
+    <string name="pony_t_15_fps">15 fps</string>
+    <string name="pony_t_10_fps_saves_battery">10 fps (saves battery)</string>
+    <string name="pony_grid">Grid</string>
+    <string name="pony_show_iso_and_shutter_speed">Show ISO and shutter speed</string>
+    <string name="pony_always_show_the_zoom_slider">Always show the zoom slider</string>
+    <string name="pony_otherwise_a_small_zoom_label_the_bar">Otherwise a small Zoom label, the bar shows while zooming</string>
+    <string name="pony_keep_the_screen_on">Keep the screen on</string>
+    <string name="pony_full_brightness_in_the_camera">Full brightness in the camera</string>
+    <string name="pony_show_each_photo_after_taking_it">Show each photo after taking it</string>
+    <string name="pony_camera_driver">Camera driver</string>
+    <string name="pony_camera2_recommended">Camera2 (recommended)</string>
+    <string name="pony_old_camera_api">Old camera API</string>
+    <string name="pony_closing_the_lid">Closing the lid</string>
+    <string name="pony_viewfinder_on_keep_shooting_on_the_outer">Viewfinder ON (keep shooting on the outer screen)</string>
+    <string name="pony_metering">Metering</string>
+    <string name="pony_centre_for_a_subject_in_the_middle">Centre (for a subject in the middle)</string>
+    <string name="pony_whole_frame">Whole frame</string>
+    <string name="pony_light_flicker_filter">Light flicker filter</string>
+    <string name="pony_for_lights_that_flicker_on_the_mains" formatted="false">For lights that flicker on the mains: 50 Hz in Europe, 60 Hz in Japan and the Americas (%s)</string>
+    <string name="pony_about">About</string>
+    <string name="pony_advanced">Advanced</string>
+    <string name="pony_everything_else_in_open_cameras_full_settings">Everything else, in Open Camera\'s full settings</string>
+    <string name="pony_ponydroidos_camera">PonyDroidOS Camera</string>
+    <string name="pony_a_modified_version_of_open_camera_by">A modified version of Open Camera by Mark Harman (GPL-3.0), changed since December 2026. Not the official app: report problems to PonyDroidOS. QR codes: ZXing (Apache 2.0).</string>
+
+    <!-- PonyShare.java -->
+    <string name="pony_this_photo_has_no_location_or_camera">This photo has no location or camera details in it.</string>
+    <string name="pony_these_have_no_location_or_camera_details">These have no location or camera details in them.</string>
+    <string name="pony_this_photo">This photo</string>
+    <string name="pony_some_of_these_photos">Some of these photos</string>
+    <string name="pony_says_where_it_was_taken">says where it was taken</string>
+    <string name="pony_names_the_camera_and_the_time">names the camera and the time</string>
+    <string name="pony_share_without_these_details">Share without these details?</string>
+    <string name="pony_before_sharing">Before sharing</string>
+    <string name="pony_without_them">Without them</string>
+    <string name="pony_as_it_is">As it is</string>
+    <string name="pony_preparing">Preparing...</string>
+    <string name="pony_couldnt_prepare_a_copy_nothing_was_shared">Couldn\'t prepare a copy, nothing was shared</string>
+
+    <!-- PonyStickers.java -->
+    <string name="pony_emoji">Emoji</string>
+    <string name="pony_kaomoji">Kaomoji</string>
+    <string name="pony_images">Images</string>
+    <string name="pony_pictures_stickers">Pictures/Stickers</string>
+    <string name="pony_stickers_2">Stickers</string>
+    <string name="pony_add">+add</string>
+    <string name="pony_added_to_your_stickers">Added to your stickers</string>
+    <string name="pony_couldnt_add_that_image">Couldn\'t add that image</string>
+    <string name="pony_add_image">+ Add image</string>
+
+    <!-- PonyViewer.java -->
+    <string name="pony_edit">Edit</string>
+    <string name="pony_rotate">Rotate</string>
+    <string name="pony_copy">Copy</string>
+    <string name="pony_rename">Rename</string>
+    <string name="pony_delete_2">Delete</string>
+    <string name="pony_info">Info</string>
+    <string name="pony_set_as">Set as</string>
+    <string name="pony_favourite">Favourite</string>
+    <string name="pony_more">More</string>
+    <string name="pony_videos_cant_be_edited_here">Videos can\'t be edited here</string>
+    <string name="pony_open_with">Open with</string>
+    <string name="pony_only_photos_can_be_set_as_a">Only photos can be set as a picture</string>
+    <string name="pony_wallpaper">Wallpaper</string>
+    <string name="pony_contact_photo_other_apps">Contact photo, other apps...</string>
+    <!-- 1 = e.getMessage() -->
+    <string name="pony_not_allowed">Not allowed: %1$s</string>
+    <string name="pony_rotate_works_on_jpeg_photos_edit_can">Rotate works on JPEG photos (Edit can rotate others)</string>
+    <!-- 1 = e.getMessage() -->
+    <string name="pony_couldnt_rotate">Couldn\'t rotate: %1$s</string>
+    <string name="pony_no_microsd_card_to_copy_to">No microSD card to copy to</string>
+    <string name="pony_copying_to_the_phone">Copying to the phone...</string>
+    <string name="pony_copying_to_the_microsd_card">Copying to the microSD card...</string>
+    <string name="pony_copied">Copied</string>
+    <string name="pony_couldnt_copy">Couldn\'t copy</string>
+    <string name="pony_couldnt_rename">Couldn\'t rename</string>
+    <!-- 1 = e.getMessage() -->
+    <string name="pony_couldnt_change_favourite">Couldn\'t change favourite: %1$s</string>
+    <!-- 1 = it.name -->
+    <string name="pony_name">Name: %1$s</string>
+    <!-- 1 = java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(c -->
+    <string name="pony_taken">Taken: %1$s</string>
+    <!-- 1 = c.getInt(1); 2 = c.getInt(2); 3 = String.format(Locale.ROOT, ", %.1f MB", c.getLong(0) / 1e6) -->
+    <string name="pony_size">Size: %1$s × %2$s%3$s</string>
+    <string name="pony_phone">Phone</string>
+    <string name="pony_microsd">microSD</string>
+    <!-- 1 = (MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(it.vol) ? "Phone" : "microS; 2 = c.getString(3) -->
+    <string name="pony_where">Where: %1$s, %2$s</string>
+    <!-- 1 = (make != null && !model.startsWith(make) ? make + " " : ""); 2 = model -->
+    <string name="pony_camera_2">Camera: %1$s%2$s</string>
+    <!-- 1 = (et >= 1 ? String.format(Locale.ROOT, "%.1f s", et) : "1/" + Math.roun -->
+    <string name="pony_shutter">Shutter: %1$s</string>
+    <string name="pony_aperture_f_1f" formatted="false">Aperture: f/%.1f</string>
+    <string name="pony_location_5f_5f" formatted="false">Location: %.5f, %.5f</string>
+    <string name="pony_open_with_2">Open with...</string>
+    <string name="pony_slideshow">Slideshow</string>
+    <string name="pony_back_to_the_camera">Back to the camera</string>
+    <string name="pony_any_key_stops_the_slideshow">Any key stops the slideshow</string>
+    <string name="pony_saved_as_a_copy">Saved as a copy</string>
+    <string name="pony_loading">Loading...</string>
+    <string name="pony_t_1f_d_pad_moves_0_fits" formatted="false">"%.1f×  ·  d-pad moves  ·  0 fits"</string>
+    <string name="pony_unfav">Unfav</string>
+
+    <!-- PonyWallFrame.java -->
+    <string name="pony_couldnt_open_the_picture">Couldn\'t open the picture</string>
+    <string name="pony_set_wallpaper">Set wallpaper</string>
+    <string name="pony_home_screen">Home screen</string>
+    <string name="pony_lock_screen">Lock screen</string>
+    <string name="pony_home_and_lock_screens">Home and lock screens</string>
+    <string name="pony_setting_wallpaper">Setting wallpaper...</string>
+    <string name="pony_wallpaper_set">Wallpaper set</string>
+    <string name="pony_couldnt_set_the_wallpaper">Couldn\'t set the wallpaper</string>
+    <string name="pony_picture_smaller_than_the_screen_soft">Picture smaller than the screen: soft</string>
+    <string name="pony_sharp">Sharp</string>
+    <string name="pony_d_pad_moves_2_8_size_0">D-pad moves · 2 / 8 size · 0 whole · centre sets</string>
+
+    <!-- PonyWallpapers.java -->
+    <string name="pony_android_1_6">Android 1.6</string>
+    <string name="pony_android_2_3">Android 2.3</string>
+    <string name="pony_android_4_0">Android 4.0</string>
+    <string name="pony_android_4_4">Android 4.4</string>
+    <string name="pony_android_5_1">Android 5.1</string>
+    <string name="pony_android_7_1">Android 7.1</string>
+    <string name="pony_mono_lake_1_0_to_2_3">Mono Lake (1.0 to 2.3)</string>
+    <string name="pony_honeycomb_3_x">Honeycomb (3.x)</string>
+    <string name="pony_ice_cream_sandwich_4_0">Ice Cream Sandwich (4.0)</string>
+    <string name="pony_kitkat_4_4">KitKat (4.4)</string>
+    <string name="pony_nougat_to_10">Nougat to 10</string>
+    <string name="pony_material_you_12_and_later">Material You (12 and later)</string>
+    <string name="pony_wallpapers">Wallpapers</string>
+    <string name="pony_your_photos">Your photos</string>
+    <string name="pony_any_album_in_the_gallery">Any album in the Gallery</string>
+    <string name="pony_android_classics">Android classics</string>
+    <string name="pony_the_wallpapers_our_themes_use">The wallpapers our themes use</string>
+    <string name="pony_kyocera">Kyocera</string>
+    <string name="pony_the_gratinas_own_wallpapers">The GRATINA\'s own wallpapers</string>
+    <!-- 1 = h[1] -->
+    <string name="pony_from_the_home">From the %1$s home</string>
+    <string name="pony_live_wallpapers">Live wallpapers</string>
+    <string name="pony_moving_wallpapers_they_use_more_battery_and">Moving wallpapers (they use more battery and RAM)</string>
+    <string name="pony_nothing_here">Nothing here</string>
+    <string name="pony_use_this_live_wallpaper_on_the_home">Use this live wallpaper on the home screen?</string>
+    <string name="pony_set">Set</string>
+    <string name="pony_cancel">Cancel</string>
+    <string name="pony_couldnt_set_the_live_wallpaper">Couldn\'t set the live wallpaper</string>
+
+    <!-- MainUI.java -->
+    <string name="pony_whole_frame_2">whole frame</string>
+    <!-- 1 = (whole ? "whole frame" : "centre") -->
+    <string name="pony_metering_2">Metering: %1$s</string>
+    <string name="pony_night">Night</string>
+    <string name="pony_sport">Sport</string>
+    <string name="pony_portrait">Portrait</string>
+    <string name="pony_landscape">Landscape</string>
+    <string name="pony_sunset">Sunset</string>
+    <string name="pony_party">Party</string>
+    <string name="pony_snow">Snow</string>
+    <string name="pony_beach">Beach</string>
+    <string name="pony_fireworks">Fireworks</string>
+    <string name="pony_document">Document</string>
+    <string name="pony_panorama">Panorama</string>
+    <string name="pony_document_mode">Document mode</string>
+    <string name="pony_each_photo_gets_a_cleaned_up_black">Each photo gets a cleaned-up black and white copy, cropped to the paper. Keep the normal photo too?</string>
+    <string name="pony_keep_both">Keep both</string>
+    <string name="pony_switch_to_a_photo_mode_to_scan">Switch to a photo mode to scan</string>
+    <string name="pony_point_at_a_qr_code">Point at a QR code</string>
+    <string name="pony_no_qr_code_found">No QR code found</string>
+    <!-- 1 = shown -->
+    <string name="pony_qr_code_press_5_to_open_it">QR code: %1$s\nPress 5 to open it</string>
+    <!-- 1 = ("0".equals(steps.get(i)) ? "off" : steps.get(i) + " s") -->
+    <string name="pony_self_timer_2">Self-timer: %1$s</string>
+    <!-- 1 = e[i] -->
+    <string name="pony_grid_2">Grid: %1$s</string>
+
+    <!-- PonyMenus.java -->
+    <!-- 1 = nice(a.getPreview().getCurrentFlashValue(), "flash_") -->
+    <string name="pony_flash">Flash: %1$s</string>
+    <string name="pony_no_flash_on_this_camera">No flash on this camera</string>
+    <string name="pony_flash_2">Flash</string>
+    <string name="pony_t_off">Off</string>
+    <!-- 1 = (s == null ? "-" : s.width + "×" + s.height + mp(s)) -->
+    <string name="pony_photo_size_2">Photo size: %1$s</string>
+    <!-- 1 = (a.getPreview().supportsExposures() ? ev(a.getPreview().getCurrentExpo -->
+    <string name="pony_exposure">Exposure: %1$s</string>
+    <string name="pony_exposure_2">Exposure</string>
+    <string name="pony_centre">Centre</string>
+    <!-- 1 = nice(cur(), null) -->
+    <string name="pony_white_balance">White balance: %1$s</string>
+    <string name="pony_white_balance_2">White balance</string>
+    <!-- 1 = nice(a.getPreview().getCurrentFocusValue(), "focus_mode_") -->
+    <string name="pony_focus">Focus: %1$s</string>
+    <string name="pony_focus_2">Focus</string>
+    <string name="pony_unlock_exposure">Unlock exposure</string>
+    <string name="pony_lock_exposure">Lock exposure</string>
+    <string name="pony_scan_a_qr_code">Scan a QR code</string>
+    <string name="pony_all_settings">All settings</string>
+
+    <!-- PonyOverlay.java -->
+    <string name="pony_resume">◀ Resume</string>
+    <string name="pony_pause">◀ Pause</string>
+    <string name="pony_photo_2">Photo ▶</string>
+    <string name="pony_menu">Menu</string>
+    <!-- 1 = "...".substring(0, dots) -->
+    <string name="pony_focusing">Focusing%1$s</string>
+    <string name="pony_focusing_2">Focusing...</string>
+</resources>
