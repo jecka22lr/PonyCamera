@@ -43,6 +43,7 @@ import java.util.concurrent.Executors;
  *  microSD card and the phone. Centre opens one; * (or menu / #) opens the menu: Select, Select all, and with a
  *  selection Share, Copy to the other storage, Delete. Hold centre on a photo to start selecting from it. */
 public class PonyGallery extends Activity {
+    /** One photo or video. */
     static final class Item { Uri uri; boolean video; long date; String vol; String name; String mime; String rel; }
     /** Which album: a folder path from the albums screen (EXTRA_BUCKET), or none = the camera's own DCIM/Camera. */
     static final String EXTRA_BUCKET = "bucket", EXTRA_TITLE = "title";
@@ -56,10 +57,12 @@ public class PonyGallery extends Activity {
     private final ExecutorService pool = Executors.newFixedThreadPool(2);
     private final Handler main = new Handler(Looper.getMainLooper());
     private final LruCache<Uri, Bitmap> thumbs = new LruCache<Uri, Bitmap>(6 * 1024 * 1024) {   // 6 MB of thumbnails
+        /** Counted by size, so the thumbnails never take more memory than allowed. */
         @Override protected int sizeOf(Uri k, Bitmap b) { return b.getByteCount(); }
     };
     private static final int REQ_DELETE = 7;
 
+    /** One album as a grid that works with the d-pad. */
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         bucket = getIntent().getStringExtra(EXTRA_BUCKET);
@@ -92,16 +95,19 @@ public class PonyGallery extends Activity {
 
     @Override protected void onDestroy() { super.onDestroy(); pool.shutdownNow(); }
 
+    /** Reads the album again if the viewer changed something. */
     @Override protected void onResume() {
         super.onResume();
         if (PonyViewer.changed) { PonyViewer.changed = false; thumbs.evictAll(); load(); }   // renamed / rotated / edited / deleted
     }
 
+    /** How many there are, or how many are picked. */
     private void title() {
         String n = items.size() + (items.size() == 1 ? " item" : " items");
         setTitle(selecting ? selected.size() + " selected" : albumTitle != null ? albumTitle + "  ·  " + n : n);
     }
 
+    /** Reads the album in the background. */
     private void load() {
         pool.execute(() -> {
             List<Item> found = new ArrayList<>();
@@ -116,8 +122,10 @@ public class PonyGallery extends Activity {
         });
     }
 
+    /** Only the addresses of these items. */
     private static List<Uri> uris(List<Item> l) { List<Uri> u = new ArrayList<>(); for (Item i : l) u.add(i.uri); return u; }
 
+    /** Adds the photos or videos of one storage. */
     private void query(Uri base, boolean video, List<Item> out) {
         String[] cols = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.VOLUME_NAME,
                 MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.RELATIVE_PATH};
@@ -135,12 +143,14 @@ public class PonyGallery extends Activity {
         } catch (Throwable ignored) { }
     }
 
+    /** Opens one in the viewer. */
     private void open(Item i) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(i.uri, i.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
         } catch (Throwable e) { Toast.makeText(this, tr(R.string.pony_no_app_can_open_this), Toast.LENGTH_SHORT).show(); }
     }
 
+    /** Picks one, or no longer. */
     private void toggle(int pos) {
         Uri u = items.get(pos).uri;
         if (!selected.remove(u)) selected.add(u);
@@ -149,16 +159,19 @@ public class PonyGallery extends Activity {
 
     // ------------------------------------------------------------ the menu (*, menu or #)
 
+    /** The menu key. */
     @Override public boolean onKeyUp(int keyCode, KeyEvent e) {
         if (keyCode == KeyEvent.KEYCODE_STAR || keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_POUND) { menu(); return true; }
         return super.onKeyUp(keyCode, e);
     }
 
+    /** Back ends picking first. */
     @Override public void onBackPressed() {
         if (selecting) { selecting = false; selected.clear(); adapter.notifyDataSetChanged(); title(); return; }
         super.onBackPressed();
     }
 
+    /** The menu for what is picked, or for the one that is highlighted. */
     private void menu() {
         List<String> labels = new ArrayList<>(); List<Runnable> acts = new ArrayList<>();
         int pos = grid.getSelectedItemPosition();
@@ -187,16 +200,20 @@ public class PonyGallery extends Activity {
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 
+    /** The memory card, or null. */
     private String sdVolume() { return sdVolume(this); }
 
+    /** The memory card, or null. */
     static String sdVolume(android.content.Context c) {
         android.os.storage.StorageManager sm = c.getSystemService(android.os.storage.StorageManager.class);
         for (android.os.storage.StorageVolume v : sm.getStorageVolumes())
-            if (v.isRemovable() && android.os.Environment.MEDIA_MOUNTED.equals(v.getState()) && v.getMediaStoreVolumeName() != null)
+            if (v.isRemovable() && android.os.Environment.MEDIA_MOUNTED.equals(v.getState()) && v.getMediaStoreVolumeName() != null
+                    && !MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(v.getMediaStoreVolumeName()))   // PonyDroidOS: a card used as internal storage is not another place
                 return v.getMediaStoreVolumeName();
         return null;
     }
 
+    /** Shares them, after asking about place and camera details. */
     private void share(List<Item> t) {
         if (t.size() > 0) { PonyShare.share(this, t); return; }   // PonyDroidOS: with the privacy check
         Intent i;
@@ -212,6 +229,7 @@ public class PonyGallery extends Activity {
         startActivity(Intent.createChooser(i, tr(R.string.pony_share_2)));
     }
 
+    /** Deletes them; Android asks first. */
     private void delete(List<Item> t) {
         try {   // the system's own confirmation (it also covers photos another app took)
             android.app.PendingIntent pi = MediaStore.createDeleteRequest(getContentResolver(), uris(t));
@@ -219,12 +237,14 @@ public class PonyGallery extends Activity {
         } catch (Throwable e) { Toast.makeText(this, tr(R.string.pony_couldnt_delete, e.getMessage()), Toast.LENGTH_SHORT).show(); }
     }
 
+    /** Android's answer to deleting. */
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == REQ_DELETE && res == RESULT_OK) { selecting = false; selected.clear(); load(); }
         if (req == PonyWallpapers.REQ && res == RESULT_OK) { setResult(RESULT_OK); finish(); }   // wallpaper set
     }
 
+    /** Copies them to the phone or the memory card. */
     private void copy(List<Item> t, String vol) {
         Toast.makeText(this, tr(R.string.pony_copying, t.size()), Toast.LENGTH_SHORT).show();
         pool.execute(() -> {
@@ -260,8 +280,10 @@ public class PonyGallery extends Activity {
     /** A square tile: the thumbnail, a play mark for videos, a tick when selected. */
     final class Tile extends ImageView {
         boolean video, ticked, dimmed;
+        /** One square of the grid. */
         Tile() { super(PonyGallery.this); setScaleType(ScaleType.CENTER_CROP); setBackgroundColor(0xFF202024); }
         @Override protected void onMeasure(int w, int h) { super.onMeasure(w, w); }
+        /** Draws the picture with the marks for video, picked and highlighted. */
         @Override protected void onDraw(Canvas c) {
             super.onDraw(c);
             float d = getResources().getDisplayMetrics().density;
@@ -284,10 +306,12 @@ public class PonyGallery extends Activity {
         }
     }
 
+    /** Turns the items into squares. */
     final class Adapter extends BaseAdapter {
         @Override public int getCount() { return items.size(); }
         @Override public Object getItem(int i) { return items.get(i); }
         @Override public long getItemId(int i) { return i; }
+        /** Fills a square; the picture comes when it is ready. */
         @Override public View getView(int pos, View convert, ViewGroup parent) {
             Tile t = convert instanceof Tile ? (Tile) convert : new Tile();
             t.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
