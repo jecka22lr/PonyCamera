@@ -274,11 +274,11 @@ public class PonyGallery extends Activity {
             }
             if (dimmed) { p.setColor(0x66000000); c.drawRect(0, 0, getWidth(), getHeight(), p); }
             if (ticked) {
-                p.setColor(0xFFFFB000); c.drawCircle(getWidth() - 13 * d, 13 * d, 9 * d, p);
+                p.setColor(net.sourceforge.opencamera.ui.PonyOverlay.accentOf(getContext())); c.drawCircle(getWidth() - 13 * d, 13 * d, 9 * d, p);
                 p.setColor(Color.BLACK); p.setStrokeWidth(2 * d); p.setStyle(Paint.Style.STROKE);
                 c.drawLine(getWidth() - 17 * d, 13 * d, getWidth() - 14 * d, 16 * d, p);
                 c.drawLine(getWidth() - 14 * d, 16 * d, getWidth() - 9 * d, 10 * d, p);
-                p.setStyle(Paint.Style.STROKE); p.setColor(0xFFFFB000); p.setStrokeWidth(3 * d);
+                p.setStyle(Paint.Style.STROKE); p.setColor(net.sourceforge.opencamera.ui.PonyOverlay.accentOf(getContext())); p.setStrokeWidth(3 * d);
                 c.drawRect(1.5f * d, 1.5f * d, getWidth() - 1.5f * d, getHeight() - 1.5f * d, p);
             }
         }

@@ -481,7 +481,7 @@ public class PonyEditor extends Activity {
                 }
                 if (showSel && l == sel) {
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * getResources().getDisplayMetrics().density);
-                    p.setColor(0xFFFFB000); p.setPathEffect(new android.graphics.DashPathEffect(new float[]{8, 6}, 0));
+                    p.setColor(net.sourceforge.opencamera.ui.PonyOverlay.accentOf(PonyEditor.this)); p.setPathEffect(new android.graphics.DashPathEffect(new float[]{8, 6}, 0));
                     c.drawRect(box, p); p.setPathEffect(null); p.setStyle(Paint.Style.FILL);
                 }
                 c.restore();
@@ -513,7 +513,7 @@ public class PonyEditor extends Activity {
             }
             if (showSel && l == sel) {
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * getResources().getDisplayMetrics().density);
-                p.setColor(0xFFFFB000); p.setPathEffect(new android.graphics.DashPathEffect(new float[]{8, 6}, 0));
+                p.setColor(net.sourceforge.opencamera.ui.PonyOverlay.accentOf(PonyEditor.this)); p.setPathEffect(new android.graphics.DashPathEffect(new float[]{8, 6}, 0));
                 c.drawRect(bx - pad * 1.5f, by - pad * 1.5f, bx + lw + pad * 1.5f, by + bh + pad * 1.5f, p);
                 p.setPathEffect(null); p.setStyle(Paint.Style.FILL);
             }
@@ -586,7 +586,7 @@ public class PonyEditor extends Activity {
                 p.setColor(0x99000000);
                 c.drawRect(ox, oy, ox + pw * s, f.top, p); c.drawRect(ox, f.bottom, ox + pw * s, oy + ph * s, p);
                 c.drawRect(ox, f.top, f.left, f.bottom, p); c.drawRect(f.right, f.top, ox + pw * s, f.bottom, p);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * d); p.setColor(0xFFFFB000); c.drawRect(f, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * d); p.setColor(net.sourceforge.opencamera.ui.PonyOverlay.accentOf(getContext())); c.drawRect(f, p);
                 p.setStrokeWidth(d); p.setColor(0x66FFFFFF);
                 for (int i = 1; i < 3; i++) { c.drawLine(f.left + f.width() * i / 3, f.top, f.left + f.width() * i / 3, f.bottom, p); c.drawLine(f.left, f.top + f.height() * i / 3, f.right, f.top + f.height() * i / 3, p); }
                 p.setStyle(Paint.Style.FILL);
@@ -611,7 +611,7 @@ public class PonyEditor extends Activity {
                     if (label.equals(tr(R.string.pony_auto)) && auto != null) label = tr(R.string.pony_auto_2);
                     if (label.equals("Resize") && scale < 1) label = Math.round(scale * 100) + " %";
                     float bx = x + 11 * d, by = y + rowH / 2;
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.1f * d); p.setColor(0xFFFFB000); c.drawCircle(bx, by, 7 * d, p);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.1f * d); p.setColor(net.sourceforge.opencamera.ui.PonyOverlay.accentOf(getContext())); c.drawCircle(bx, by, 7 * d, p);
                     p.setStyle(Paint.Style.FILL); p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER);
                     p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); p.setTextSize(10 * d); c.drawText(key, bx, by + 3.5f * d, p);
                     p.setTextAlign(Paint.Align.LEFT); p.setTypeface(Typeface.create("sans-serif-condensed", Typeface.NORMAL)); p.setTextSize(12 * d);
@@ -624,7 +624,7 @@ public class PonyEditor extends Activity {
                 float x0 = 30 * d, x1 = getWidth() - 30 * d, y = bottom + 38 * d, mid = (x0 + x1) / 2;
                 p.setColor(0x66FFFFFF); c.drawRect(x0, y - d, x1, y + d, p);
                 float kx = mid + v[adjIndex] * (x1 - x0) / 2;
-                p.setColor(0xFFFFB000); c.drawRect(Math.min(mid, kx), y - 1.5f * d, Math.max(mid, kx), y + 1.5f * d, p);
+                p.setColor(net.sourceforge.opencamera.ui.PonyOverlay.accentOf(getContext())); c.drawRect(Math.min(mid, kx), y - 1.5f * d, Math.max(mid, kx), y + 1.5f * d, p);
                 p.setColor(Color.WHITE); c.drawCircle(kx, y, 6 * d, p);
             } else if (mode == Mode.LAYER) {
                 String[][] k2 = sel != null && sel.sticker
@@ -635,7 +635,7 @@ public class PonyEditor extends Activity {
                 for (int i = 0; i < k2.length; i++) {
                     float cw = getWidth() / (float) per, x = (i % per) * cw, y = bottom + (i / per) * rowH;
                     float bx = x + 11 * d, by = y + rowH / 2 + 2 * d;
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.1f * d); p.setColor(0xFFFFB000); c.drawCircle(bx, by, 7 * d, p);
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.1f * d); p.setColor(net.sourceforge.opencamera.ui.PonyOverlay.accentOf(getContext())); c.drawCircle(bx, by, 7 * d, p);
                     p.setStyle(Paint.Style.FILL); p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER);
                     p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); p.setTextSize(10 * d); c.drawText(k2[i][0], bx, by + 3.5f * d, p);
                     p.setTextAlign(Paint.Align.LEFT); p.setTypeface(Typeface.create("sans-serif-condensed", Typeface.NORMAL)); p.setTextSize(12 * d);

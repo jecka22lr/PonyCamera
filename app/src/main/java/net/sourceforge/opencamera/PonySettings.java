@@ -65,7 +65,7 @@ public class PonySettings extends Activity {
                     c.getResources().getStringArray(R.array.preference_timer_entries), c.getResources().getStringArray(R.array.preference_timer_values), "0");
             sw(photo, PreferenceKeys.TimerBeepPreferenceKey, tr(R.string.pony_self_timer_beeps), null, true);
             sw(photo, PreferenceKeys.ShutterSoundPreferenceKey, tr(R.string.pony_shutter_sound), null, true);
-            final boolean ky = new java.io.File(MainActivity.PONY_KYOCERA + ".ogg").exists();   // only ROMs that have Kyocera's own click offer it
+            final boolean ky = MainActivity.ponyKyocera() != null;   // only ROMs that have Kyocera's own click offer it
             list(photo, "pony_shutter_sound", tr(R.string.pony_shutter_sound_style), ky ? new String[]{tr(R.string.pony_android_system), tr(R.string.pony_kyocera_stock), tr(R.string.pony_android_classic), tr(R.string.pony_android_material), tr(R.string.pony_garakei_chime), tr(R.string.pony_film_slr)}
                     : new String[]{tr(R.string.pony_android_system), tr(R.string.pony_android_classic), tr(R.string.pony_android_material), tr(R.string.pony_garakei_chime), tr(R.string.pony_film_slr)},
                     ky ? new String[]{"system", "kyocera", "classic", "material", "garakei", "film"} : new String[]{"system", "classic", "material", "garakei", "film"}, "system");
@@ -100,8 +100,9 @@ public class PonySettings extends Activity {
             PreferenceCategory view = cat(s, tr(R.string.pony_viewfinder));
             sw(view, "pony_badges", tr(R.string.pony_key_hints), tr(R.string.pony_small_key_numbers_on_the_on_screen), true);
             sw(view, "pony_info", tr(R.string.pony_space_left), tr(R.string.pony_free_space_and_how_many_photos_or), true);
+            sw(view, "pony_info_hide", tr(R.string.pony_hide_the_list), tr(R.string.pony_hide_the_list_sub), true);
             sw(view, "pony_qr_watch", tr(R.string.pony_notice_qr_codes), tr(R.string.pony_shows_press_5_to_open_it_when), true);
-            sw(view, "pony_outer_vf", tr(R.string.pony_outer_screen_viewfinder), tr(R.string.pony_with_the_lid_open_a_mirror_for), true);
+            sw(view, "pony_outer_vf", tr(R.string.pony_outer_screen_viewfinder), tr(R.string.pony_with_the_lid_open_a_mirror_for), false);
             list(view, "pony_outer_vf_fps", tr(R.string.pony_outer_screen_frame_rate), new String[]{tr(R.string.pony_t_30_fps_smoothest), tr(R.string.pony_t_24_fps), tr(R.string.pony_t_15_fps), tr(R.string.pony_t_10_fps_saves_battery)},
                     new String[]{"30", "24", "15", "10"}, "30");
             list(view, PreferenceKeys.ShowGridPreferenceKey, tr(R.string.pony_grid),

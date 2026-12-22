@@ -406,7 +406,7 @@ public class PonyViewer extends Activity {
             while (name.length() > 4 && p.measureText(name) > room) name = name.substring(0, name.length() - 2);
             if (cur().name != null && !name.equals(cur().name)) name = name + "…";
             c.drawText(name, 12 * d, th / 2 + 5 * d, p);
-            if (favourite) { p.setColor(0xFFFFB000); c.drawText("★", 12 * d + p.measureText(name) + 6 * d, th / 2 + 5 * d, p); }
+            if (favourite) { p.setColor(net.sourceforge.opencamera.ui.PonyOverlay.accentOf(getContext())); c.drawText("★", 12 * d + p.measureText(name) + 6 * d, th / 2 + 5 * d, p); }
             if (zoom > 1) { p.setColor(0xFFDDDDDD); p.setTextSize(12 * d); p.setTextAlign(Paint.Align.CENTER);
                 c.drawText(String.format(Locale.ROOT, tr(R.string.pony_t_1f_d_pad_moves_0_fits), zoom), getWidth() / 2f, th + 18 * d, p); }
             // bottom: two rows of keys
@@ -417,7 +417,7 @@ public class PonyViewer extends Activity {
                 int row = i / perRow, col = i % perRow;
                 float cw = getWidth() / (float) perRow, x = col * cw, y = top + row * rowH;
                 float bx = x + 11 * d, by = y + rowH / 2;
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.1f * d); p.setColor(0xFFFFB000); c.drawCircle(bx, by, 7 * d, p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.1f * d); p.setColor(net.sourceforge.opencamera.ui.PonyOverlay.accentOf(getContext())); c.drawCircle(bx, by, 7 * d, p);
                 p.setStyle(Paint.Style.FILL); p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER);
                 p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); p.setTextSize(10 * d);
                 c.drawText(KEYS[i][0], bx, by + 3.5f * d, p);

@@ -28,6 +28,9 @@ android {
     // see https://developer.android.com/training/testing/set-up-project
     useLibrary 'android.test.runner'
     useLibrary 'android.test.base'
+    // PonyDroidOS: the look our own apps share (key bar, theme colours), a copy of ponydroidos' PonyLook/core
+    sourceSets.main.java.srcDir 'src/ponylook'
+
     lint {
         abortOnError false
         checkReleaseBuilds false

@@ -2885,7 +2885,7 @@ public class MainUI {
                 if( event.getRepeatCount() != 0 || popupIsOpen() ) return true;
                 if( keyCode == KeyEvent.KEYCODE_9 ) {   // the outer screen viewfinder, lid open: on / off
                     android.content.SharedPreferences sp9 = PreferenceManager.getDefaultSharedPreferences(main_activity);
-                    boolean on9 = !sp9.getBoolean("pony_outer_vf", true);
+                    boolean on9 = !sp9.getBoolean("pony_outer_vf", false);
                     sp9.edit().putBoolean("pony_outer_vf", on9).apply();
                     ponyVfSync();
                     if( main_activity.ponyOverlay != null ) main_activity.ponyOverlay.invalidate();
@@ -3082,7 +3082,7 @@ public class MainUI {
     }
     /** Key 9 / the top row's Outer is about the lid-open mirror; with the lid closed it's the only viewfinder there is. */
     private boolean ponyVfWanted() {
-        return main_activity.ponyLidIsClosed() || PreferenceManager.getDefaultSharedPreferences(main_activity).getBoolean("pony_outer_vf", true);
+        return main_activity.ponyLidIsClosed() || PreferenceManager.getDefaultSharedPreferences(main_activity).getBoolean("pony_outer_vf", false);
     }
     /** After the lid or the setting changed. */
     public void ponyVfSync() {
@@ -3266,7 +3266,7 @@ public class MainUI {
             if( sd ) for( android.os.storage.StorageVolume sv : main_activity.getSystemService(android.os.storage.StorageManager.class).getStorageVolumes() )
                 if( vol.equals(sv.getMediaStoreVolumeName()) && sv.getDirectory() != null ) dir = sv.getDirectory();
             long free = new android.os.StatFs(dir.getPath()).getAvailableBytes();
-            String where = (sd ? "SD " : "Phone ") + String.format(java.util.Locale.ROOT, "%.1f GB", free / 1e9);
+            String where = main_activity.getString(sd ? R.string.pony_info_sd : R.string.pony_info_phone, String.format(java.util.Locale.getDefault(), "%.1f", free / 1e9));
             String fits;
             if( main_activity.getPreview().isVideo() ) {
                 net.sourceforge.opencamera.preview.VideoProfile vp = main_activity.getPreview().getVideoProfile();
@@ -3274,13 +3274,13 @@ public class MainUI {
                 if( bps <= 0 ) fits = "";
                 else {
                     long secs = free * 8 / bps, h = secs / 3600, m = (secs % 3600) / 60;
-                    fits = (h > 0 ? h + " h " : "") + m + " min of video";
+                    fits = h > 0 ? main_activity.getString(R.string.pony_info_video_h, (int) h, (int) m) : main_activity.getString(R.string.pony_info_video, (int) m);
                 }
             }
             else {
                 net.sourceforge.opencamera.cameracontroller.CameraController.Size s = main_activity.getPreview().getCurrentPictureSize();
                 long per = s == null ? 0 : Math.max(200_000L, (long) (s.width * (long) s.height * 0.42));   // a JPEG is ~0.4 bytes a pixel here
-                fits = per == 0 ? "" : String.format(java.util.Locale.ROOT, "%,d photos", free / per);
+                fits = per == 0 ? "" : main_activity.getString(R.string.pony_info_photos, String.format(java.util.Locale.getDefault(), "%,d", free / per));
             }
             main_activity.ponyOverlay.setInfo(fits.isEmpty() ? where : where + " · " + fits);
         }

@@ -142,7 +142,7 @@ public class PonyWallFrame extends Activity {
             p.setColor(0x99000000);
             c.drawRect(ox, oy, ex, fs.top, p); c.drawRect(ox, fs.bottom, ex, ey, p);
             c.drawRect(ox, fs.top, fs.left, fs.bottom, p); c.drawRect(fs.right, fs.top, ex, fs.bottom, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * d); p.setColor(0xFFFFB000); c.drawRect(fs, p); p.setStyle(Paint.Style.FILL);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * d); p.setColor(net.sourceforge.opencamera.ui.PonyOverlay.accentOf(getContext())); c.drawRect(fs, p); p.setStyle(Paint.Style.FILL);
             p.setColor(Color.WHITE); p.setTextSize(14 * d); p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             String name = getIntent().getStringExtra(EXTRA_NAME);
             c.drawText(name != null ? name : tr(R.string.pony_wallpaper), 12 * d, 24 * d, p);

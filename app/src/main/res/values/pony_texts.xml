@@ -252,6 +252,8 @@
     <string name="pony_rename">Rename</string>
     <string name="pony_delete_2">Delete</string>
     <string name="pony_info">Info</string>
+    <string name="pony_hide_the_list">Hide the info list</string>
+    <string name="pony_hide_the_list_sub">Mode, time, ISO and space left go away after a few seconds. Any key brings them back.</string>
     <string name="pony_set_as">Set as</string>
     <string name="pony_favourite">Favourite</string>
     <string name="pony_more">More</string>
@@ -400,4 +402,19 @@
     <!-- 1 = "...".substring(0, dots) -->
     <string name="pony_focusing">Focusing%1$s</string>
     <string name="pony_focusing_2">Focusing...</string>
+    <string name="pony_row_on">On</string>
+    <string name="pony_row_off">Off</string>
+    <string name="pony_row_none">None</string>
+    <string name="pony_row_timer">Timer</string>
+    <string name="pony_row_size">Size</string>
+    <string name="pony_row_whole">Whole</string>
+    <string name="pony_row_outer">Outer</string>
+    <string name="pony_row_settings">Settings</string>
+    <string name="pony_paused">PAUSED</string>
+    <string name="pony_zoom">ZOOM</string>
+    <string name="pony_info_sd">SD %1$s GB</string>
+    <string name="pony_info_phone">Phone %1$s GB</string>
+    <string name="pony_info_video">%1$d min of video</string>
+    <string name="pony_info_video_h">%1$d h %2$d min of video</string>
+    <string name="pony_info_photos">%1$s photos</string>
 </resources>

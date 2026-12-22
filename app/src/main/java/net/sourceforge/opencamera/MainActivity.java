@@ -262,6 +262,8 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
 
         {   // PonyDroidOS: one-time, the zoom slider goes away (a small Zoom label replaces it)
             SharedPreferences sp0 = PreferenceManager.getDefaultSharedPreferences(this);
+            if( !sp0.getBoolean("pony_vf_v1", false) )   // the outer viewfinder with the lid open: off until key 9 turns it on
+                sp0.edit().putBoolean("pony_outer_vf", false).putBoolean("pony_vf_v1", true).apply();
             if( !sp0.getBoolean("pony_zoom_v1", false) )
                 sp0.edit().putBoolean(PreferenceKeys.ShowZoomSliderControlsPreferenceKey, false).putBoolean("pony_zoom_v1", true).apply();
             if( !sp0.getBoolean("pony_effects_v1", false) )   // Jecka (Dec 20): only the white flash, no photo gliding to the gallery, no border
@@ -283,6 +285,8 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
                 R.id.pause_video, R.id.take_photo_when_video_recording} )   // the last two: d-pad left / right while recording
             ponyHidden.addAll(ponyAllWithId(findViewById(android.R.id.content), id));
         ponyOverlay.setHidden(ponyHidden);
+        ponyOverlay.setPicture(findViewById(R.id.preview));
+        ponyOverlay.setIso(() -> applicationInterface.getDrawPreview().ponyIso(), () -> applicationInterface.getDrawPreview().ponyIsoColor());
         ponyOverlay.setState(() -> preview != null && preview.isVideo(), () -> preview != null && preview.isVideoRecording());
         ponyOverlay.setRecKeys(() -> preview != null && preview.isVideoRecordingPaused(),
                 () -> preview != null && preview.supportsPhotoVideoRecording() && applicationInterface.usePhotoVideoRecording(),
@@ -290,29 +294,29 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         {   // PonyDroidOS: the quick-settings row (keys 1, 2, 3, 7, 8, 9, #)
             final SharedPreferences sp1 = PreferenceManager.getDefaultSharedPreferences(this);
             java.util.List<net.sourceforge.opencamera.ui.PonyOverlay.Cell> cells = new java.util.ArrayList<>();
-            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("1", "Timer", () -> {
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("1", tr(R.string.pony_row_timer), () -> {
                 String t = sp1.getString(PreferenceKeys.TimerPreferenceKey, "0");
-                return "0".equals(t) ? "Off" : t + " s"; }));
-            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("2", "Exposure", () -> {
+                return "0".equals(t) ? tr(R.string.pony_row_off) : t + " s"; }));
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("2", tr(R.string.pony_exposure_2), () -> {
                 if( preview == null || !preview.supportsExposures() ) return tr(R.string.pony_auto);
                 float e = preview.getCurrentExposure() * preview.getExposureStep();
                 String iso = sp1.getString(PreferenceKeys.ISOPreferenceKey, "auto");
                 return (e > 0 ? "+" : "") + String.format(java.util.Locale.ROOT, "%.1f", e) + ("auto".equals(iso) ? "" : " · ISO " + iso); }));
-            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("3", "Grid", () -> {
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("3", tr(R.string.pony_grid), () -> {
                 String g = sp1.getString(PreferenceKeys.ShowGridPreferenceKey, "preference_grid_none");
                 String[] v = getResources().getStringArray(R.array.preference_grid_values), e = getResources().getStringArray(R.array.preference_grid_entries);
                 int i = java.util.Arrays.asList(v).indexOf(g);
-                String s = i >= 0 ? e[i] : "None";
+                String s = i >= 0 ? e[i] : tr(R.string.pony_row_none);
                 return s.length() > 9 ? s.substring(0, 9) : s; }));
-            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("7", "Size", () -> {
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("7", tr(R.string.pony_row_size), () -> {
                 if( preview == null ) return "";
                 if( preview.isVideo() ) { net.sourceforge.opencamera.preview.VideoProfile vp = preview.getVideoProfile(); return vp == null ? "" : vp.videoFrameHeight + "p"; }
                 CameraController.Size s = preview.getCurrentPictureSize();
                 return s == null ? "" : String.format(java.util.Locale.ROOT, "%.0f MP", s.width * (double) s.height / 1e6); }));
-            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("8", "Metering", () ->
-                    "whole".equals(sp1.getString("pony_metering", "centre")) ? "Whole" : "Centre"));
-            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("9", "Outer", () -> sp1.getBoolean("pony_outer_vf", true) ? "On" : "Off"));
-            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("#", "Settings", () -> "⚙"));
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("8", tr(R.string.pony_metering), () ->
+                    "whole".equals(sp1.getString("pony_metering", "centre")) ? tr(R.string.pony_row_whole) : tr(R.string.pony_centre)));
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("9", tr(R.string.pony_row_outer), () -> tr(sp1.getBoolean("pony_outer_vf", false) ? R.string.pony_row_on : R.string.pony_row_off)));
+            cells.add(new net.sourceforge.opencamera.ui.PonyOverlay.Cell("#", tr(R.string.pony_row_settings), () -> "⚙"));
             ponyOverlay.setTopRow(cells);
         }
         for( int[] m : ponyMap ) {
@@ -1325,7 +1329,12 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         if( intent.getBooleanExtra("pony_lid", false) ) { setShowWhenLocked(true); setTurnScreenOn(true); }
     }
 
-    static final String PONY_KYOCERA = "/product/media/audio/ui/pony/kyocera_shutter";
+    private static final String PONY_KYOCERA = "/product/media/audio/ui/pony/kyocera_shutter", PONY_IMPORTED = "/data/ponystock/ui/kyocera_shutter.ogg";
+    /** PonyDroidOS: Kyocera's own click: the ROM's, or the one imported in Kisekae > Kyocera files. null = none. */
+    static String ponyKyocera() {
+        for( String f : new String[]{PONY_KYOCERA + ".ogg", PONY_IMPORTED} ) if( new java.io.File(f).canRead() ) return f;
+        return null;
+    }
     private android.media.SoundPool ponyShutterPool; private int ponyShutterId, ponyShutterLoudId; private String ponyShutterName;
     /** Settings > Photo > Shutter sound: Android (system), Android classic, Android Material, Garakei chime, Film SLR. */
     private void ponyShutterSound() {
@@ -1339,13 +1348,14 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         int loud = s.equals("classic") ? R.raw.pony_shutter_classic_loud : s.equals("garakei") ? R.raw.pony_shutter_garakei_loud
                 : s.equals("film") ? R.raw.pony_shutter_film_loud
                 : R.raw.pony_shutter_material_loud;   // Android's own click is the Material one
-        final int times = s.equals("classic") || s.equals("film") ? 2 : 1;   // already near full scale: twice at once adds the rest
+        final String kyFile = s.equals("kyocera") ? ponyKyocera() : null; final boolean ky = kyFile != null;
+        final String kyLoud = ky && new java.io.File(PONY_KYOCERA + "_loud.ogg").canRead() ? PONY_KYOCERA + "_loud.ogg" : kyFile;
+        final int times = s.equals("classic") || s.equals("film") || ky && kyLoud.equals(kyFile) ? 2 : 1;   // already near full scale: twice at once adds the rest
         if( ponyShutterPool == null ) ponyShutterPool = new android.media.SoundPool.Builder().setMaxStreams(2).setAudioAttributes(
                 new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                         .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
-        final boolean ky = s.equals("kyocera") && new java.io.File(PONY_KYOCERA + ".ogg").exists();   // Kyocera's own click: only in ROMs that have it
-        ponyShutterId = ky ? ponyShutterPool.load(PONY_KYOCERA + ".ogg", 1) : res == 0 ? 0 : ponyShutterPool.load(this, res, 1);
-        ponyShutterLoudId = ky ? ponyShutterPool.load(PONY_KYOCERA + "_loud.ogg", 1) : ponyShutterPool.load(this, loud, 1);
+        ponyShutterId = ky ? ponyShutterPool.load(kyFile, 1) : res == 0 ? 0 : ponyShutterPool.load(this, res, 1);
+        ponyShutterLoudId = ky ? ponyShutterPool.load(kyLoud, 1) : ponyShutterPool.load(this, loud, 1);
         net.sourceforge.opencamera.cameracontroller.CameraController2.ponyShutter = () -> {
             if( ponyLidClosed ) { for( int i = 0; i < times; i++ ) ponyShutterPool.play(ponyShutterLoudId, 1f, 1f, 1, 0, 1f); return true; }
             if( ponyShutterId == 0 ) return false;   // Android (system): its own click
@@ -1381,6 +1391,12 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         return out;
     }
 
+    public boolean dispatchKeyEvent(KeyEvent event) {   // PonyDroidOS: any key brings the info list back
+        if( ponyOverlay != null ) ponyOverlay.showList();
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if( MyDebug.LOG )
             Log.d(TAG, "onKeyDown: " + keyCode);
@@ -1541,6 +1557,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             ponyAskLid();
             if( ponyOverlay != null ) ponyOverlay.setOptions(PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pony_badges", true),
                     PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pony_info", true));
+            if( ponyOverlay != null ) ponyOverlay.setHideList(PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pony_info_hide", true));
         }, 900);
         long debug_time = 0;
         if( MyDebug.LOG ) {

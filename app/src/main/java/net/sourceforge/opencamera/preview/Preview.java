@@ -9199,6 +9199,7 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
 
     /** Returns the frame rate that the preview's surface or canvas view should be updated.
      */
+    private long ponyBusyAt;
     public long getFrameRate() {
     	/* See https://stackoverflow.com/questions/44594711/slow-rendering-when-updating-textview ,
     	   https://stackoverflow.com/questions/44233870/how-to-fix-slow-rendering-android-vitals -
@@ -9228,7 +9229,10 @@ public class Preview implements SurfaceHolder.Callback, TextureView.SurfaceTextu
                 // see https://stackoverflow.com/questions/29550508/espresso-freezing-on-view-with-looping-animation
                 return 32;
             }
-            return 33;   // PonyDroidOS: the viewfinder itself comes at 30 fps; 60 redraws a second only kept a core busy
+            // PonyDroidOS: the lines and marks over the picture. 30 a second while focusing, shooting or just after opening, else 8
+            long now = android.os.SystemClock.uptimeMillis();
+            if( isTakingPhoto() || isFocusWaiting() || getCameraController() == null ) ponyBusyAt = now;
+            return now - ponyBusyAt < 2000 ? 33 : 125;
         }
         // old behaviour: avoid overloading ui thread when taking photo
         return this.isTakingPhoto() ? 500 : 100;

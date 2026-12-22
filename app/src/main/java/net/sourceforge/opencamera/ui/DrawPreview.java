@@ -230,6 +230,10 @@ public class DrawPreview {
     private long last_camera_id_time;
 
     private String iso_exposure_string;
+    private int pony_iso_color;
+    /** PonyDroidOS: the ISO and shutter line for PonyOverlay's list, and its colour. */
+    public String ponyIso() { return show_iso_pref && iso_exposure_string != null ? iso_exposure_string : ""; }
+    public int ponyIsoColor() { return pony_iso_color; }
     private boolean is_scanning;
     private long last_iso_exposure_time;
 
@@ -669,7 +673,7 @@ public class DrawPreview {
         if( MyDebug.LOG )
             Log.d(TAG, "photoMode: " + photoMode);
 
-        show_time_pref = sharedPreferences.getBoolean(PreferenceKeys.ShowTimePreferenceKey, true);
+        show_time_pref = false;   // PonyDroidOS: in PonyOverlay\'s list
         // reset in case user changes the preference:
         dateFormatTimeInstance = DateFormat.getTimeInstance();
         current_time_string = null;
@@ -678,11 +682,11 @@ public class DrawPreview {
 
         show_camera_id_pref = main_activity.isMultiCam() && sharedPreferences.getBoolean(PreferenceKeys.ShowCameraIDPreferenceKey, true);
         //show_camera_id_pref = true; // test
-        show_free_memory_pref = sharedPreferences.getBoolean(PreferenceKeys.ShowFreeMemoryPreferenceKey, true);
+        show_free_memory_pref = false;   // PonyDroidOS: in PonyOverlay\'s list
         show_iso_pref = sharedPreferences.getBoolean(PreferenceKeys.ShowISOPreferenceKey, true);
         show_video_max_amp_pref = sharedPreferences.getBoolean(PreferenceKeys.ShowVideoMaxAmpPreferenceKey, false);
         show_zoom_pref = sharedPreferences.getBoolean(PreferenceKeys.ShowZoomPreferenceKey, true);
-        show_battery_pref = sharedPreferences.getBoolean(PreferenceKeys.ShowBatteryPreferenceKey, true);
+        show_battery_pref = false;   // PonyDroidOS: in PonyOverlay\'s list
 
         show_angle_pref = sharedPreferences.getBoolean(PreferenceKeys.ShowAnglePreferenceKey, false);
         String angle_highlight_color = sharedPreferences.getString(PreferenceKeys.ShowAngleHighlightColorPreferenceKey, "#14e715");
@@ -1435,7 +1439,7 @@ public class DrawPreview {
             }
 
             if( !iso_exposure_string.isEmpty() ) {
-                int text_color = Color.rgb(255, 235, 59); // Yellow 500
+                int text_color = main_activity.ponyOverlay != null ? main_activity.ponyOverlay.accent() : Color.rgb(255, 235, 59); // PonyDroidOS: the theme's accent
                 if( is_scanning ) {
                     // we only change the color if ae scanning is at least a certain time, otherwise we get a lot of flickering of the color
                     if( ae_started_scanning_ms == -1 ) {
@@ -1449,16 +1453,7 @@ public class DrawPreview {
                     ae_started_scanning_ms = -1;
                 }
                 // can't cache the bounds rect, as the width may change significantly as the ISO or exposure values change
-                int height = applicationInterface.drawTextWithBackground(canvas, p, iso_exposure_string, text_color, Color.BLACK, location_x, location_y, MyApplicationInterface.Alignment.ALIGNMENT_TOP, ybounds_text, MyApplicationInterface.Shadow.SHADOW_OUTLINE);
-                height += gap_y;
-                // only move location_y if we actually print something (because on old camera API, even if the ISO option has
-                // been enabled, we'll never be able to display the on-screen ISO)
-                if( device_ui_rotation == 90 ) {
-                    location_y -= height;
-                }
-                else {
-                    location_y += height;
-                }
+                pony_iso_color = text_color;   // PonyDroidOS: drawn in PonyOverlay's list
             }
         }
 

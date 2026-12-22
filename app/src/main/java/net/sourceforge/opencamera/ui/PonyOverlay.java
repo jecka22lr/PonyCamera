@@ -37,7 +37,145 @@ public class PonyOverlay extends View {
         dp = c.getResources().getDisplayMetrics().density;
         setFocusable(false); setClickable(false);
         setWillNotDraw(false);
+        look();
     }
+
+    // ---- the theme: Kisekae's accent and font, and bars and badges in the style of the applied theme's Android
+    private int accent = 0xFFFFB000, top = 0x99000000, bottom = 0x99000000, line = 0x33FFFFFF;
+    private float lineDp = 1, round = 1;      // round: 1 = circles, 0 = square corners
+    private boolean gloss;                    // a hard edge in the middle, like the glossy bars of 2010
+    private Typeface face = Typeface.DEFAULT, bold = Typeface.DEFAULT_BOLD;
+    private static final float SLIM = 0.86f;   // the small texts: the theme font, a little narrower
+    /** The theme's accent, light enough for dark ground (Open Camera's own marks use it too). */
+    public int accent() { return accent; }
+    private static int seen; private static long seenAt;
+    /** The theme's accent for the editor, the gallery and the frames, light enough for their dark ground. */
+    public static int accentOf(Context c) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (seen != 0 && now - seenAt < 2000) return seen;
+        android.content.res.TypedArray a = new android.view.ContextThemeWrapper(c, android.R.style.Theme_DeviceDefault).obtainStyledAttributes(new int[]{android.R.attr.colorAccent});
+        int v = a.getColor(0, 0xFFFFB000) | 0xFF000000; a.recycle();
+        for (int i = 0; i < 8 && Color.luminance(v) < 0.22f; i++) v = Color.rgb(Color.red(v) + (255 - Color.red(v)) / 5, Color.green(v) + (255 - Color.green(v)) / 5, Color.blue(v) + (255 - Color.blue(v)) / 5);
+        seen = v; seenAt = now; return v;
+    }
+    /** Reads the theme again (on opening and when the camera comes back to the front). */
+    public final void look() {
+        try {
+            Context d = new android.view.ContextThemeWrapper(getContext(), android.R.style.Theme_DeviceDefault);
+            android.content.res.TypedArray a = d.obtainStyledAttributes(new int[]{android.R.attr.colorAccent});
+            accent = a.getColor(0, 0xFFFFB000) | 0xFF000000; a.recycle();
+            // it sits on dark bars: a dark accent is lightened until it can be read
+            for (int i = 0; i < 8 && Color.luminance(accent) < 0.22f; i++)
+                accent = Color.rgb(Color.red(accent) + (255 - Color.red(accent)) / 6, Color.green(accent) + (255 - Color.green(accent)) / 6, Color.blue(accent) + (255 - Color.blue(accent)) / 6);
+            Typeface t = new android.widget.TextView(d).getTypeface();
+            face = t == null ? Typeface.DEFAULT : t; bold = Typeface.create(face, Typeface.BOLD);
+        } catch (Throwable ignored) { }
+        String era = android.provider.Settings.System.getString(getContext().getContentResolver(), "pony_theme");
+        top = bottom = 0x99000000; line = 0x33FFFFFF; lineDp = 1; round = 1; gloss = false;
+        switch (era == null ? "" : era) {
+            case "a16": case "a22": top = 0xE0686868; bottom = 0xE0303030; line = 0xFF9A9A9A; round = 0.45f; break;   // the grey menus of 1.x and 2.2
+            case "a23": top = 0xE0303030; bottom = 0xE0080808; line = 0xFF4A4A4A; round = 0.45f; break;
+            case "a32": case "a40": case "a44": top = bottom = 0xB3000000; line = accent; lineDp = 2; round = 0.15f; break;   // Holo
+            case "g2005": top = bottom = shade(accent, 0.28f); line = accent; lineDp = 2; round = 0; break;
+            case "g2010": top = shade(accent, 0.62f); bottom = shade(accent, 0.22f); line = 0x99FFFFFF; gloss = true; round = 0.6f; break;
+            case "kyf42": top = 0xE62A2A2E; bottom = 0xE6050506; line = 0x66FFFFFF; round = 0.3f; break;
+        }
+        lk = new org.ponydroidos.look.PonyLook(getContext()); keyBar = lk.keyBar();
+        invalidate();
+    }
+    private static int shade(int c, float f) { return Color.argb(0xE6, (int) (Color.red(c) * f), (int) (Color.green(c) * f), (int) (Color.blue(c) * f)); }
+    /** A bar; edge = the side with the line towards the picture: 0 left, 1 top, 2 right, 3 bottom. */
+    private void panel(Canvas c, RectF r, int edge) {
+        p.setStyle(Paint.Style.FILL); p.setColor(Color.BLACK);
+        if (top == bottom) p.setColor(top);
+        else if (gloss) p.setShader(new android.graphics.LinearGradient(0, r.top, 0, r.bottom, new int[]{top, shade(accent, 0.42f), bottom, shade(accent, 0.34f)},
+                new float[]{0, 0.5f, 0.501f, 1}, android.graphics.Shader.TileMode.CLAMP));
+        else p.setShader(new android.graphics.LinearGradient(0, r.top, 0, r.bottom, top, bottom, android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(r, p); p.setShader(null);
+        float w = lineDp * dp; p.setColor(line);
+        if (edge == 0) c.drawRect(r.left, r.top, r.left + w, r.bottom, p);
+        else if (edge == 1) c.drawRect(r.left, r.top, r.right, r.top + w, p);
+        else if (edge == 2) c.drawRect(r.right - w, r.top, r.right, r.bottom, p);
+        else c.drawRect(r.left, r.bottom - w, r.right, r.bottom, p);
+    }
+    // ---- the key bar
+    private org.ponydroidos.look.PonyLook lk; private android.graphics.drawable.Drawable keyBar;
+    private void plate(Canvas c, String key, float x, float y, float w) {
+        p.setStyle(Paint.Style.FILL); p.setColor(accent); c.drawRoundRect(new RectF(x, y - 15 * dp, x + w, y + 15 * dp), 15 * dp * lk.round, 15 * dp * lk.round, p);
+        p.setColor(org.ponydroidos.look.PonyLook.on(accent)); p.setTypeface(bold); p.setTextScaleX(1); p.setTextSize(17 * dp); p.setTextAlign(Paint.Align.CENTER);
+        c.drawText(key, x + w / 2, y + 6 * dp, p);
+    }
+    private float plateWidth(String key) { p.setTypeface(bold); p.setTextScaleX(1); p.setTextSize(17 * dp); return Math.max(30 * dp, p.measureText(key) + 12 * dp); }
+    /** The largest size up to 18 the word fits with. */
+    private void fit(String word, float room) {
+        p.setTypeface(face); p.setTextScaleX(1); p.setTextSize(18 * dp);
+        float w = p.measureText(word); if (w > room) p.setTextSize(Math.max(10 * dp, 18 * dp * room / w));
+    }
+    private void job(Canvas c, String key, String word, float l, float r, float y) {
+        if (word.isEmpty()) return;
+        float kw = showBadges ? plateWidth(key) : 0, gap = showBadges ? 6 * dp : 0;
+        fit(word, r - l - kw - gap); float x = l + (r - l - kw - gap - p.measureText(word)) / 2, size = p.getTextSize();
+        if (showBadges) plate(c, key, x, y, kw);
+        p.setTypeface(face); p.setTextSize(size); p.setColor(lk.keyText()); p.setTextAlign(Paint.Align.LEFT); c.drawText(word, x + kw + gap, y + size * 0.36f, p);
+    }
+    private void jobColumn(Canvas c, String key, String word, RectF bar, float top) {
+        if (word.isEmpty()) return;
+        if (showBadges) { float kw = plateWidth(key); plate(c, key, bar.centerX() - kw / 2, top + 15 * dp, kw); }
+        fit(word, bar.width() - 6 * dp); p.setTextSize(Math.min(15 * dp, p.getTextSize())); p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER);
+        c.drawText(word, bar.centerX(), top + 47 * dp, p);
+    }
+    // ---- one small list at the top left of the picture: mode, time and battery, ISO and shutter, space left
+    private boolean hideList = true; private long listAt = android.os.SystemClock.uptimeMillis();
+    private static final long LIST_MS = 4000;
+    private java.util.function.Supplier<String> isoFn; private java.util.function.IntSupplier isoColor;
+    public void setIso(java.util.function.Supplier<String> text, java.util.function.IntSupplier colour) { isoFn = text; isoColor = colour; }
+    /** Settings > Viewfinder: the list goes away a few seconds after the last key, any key brings it back. */
+    public void setHideList(boolean on) { hideList = on; showList(); }
+    public void showList() { listAt = android.os.SystemClock.uptimeMillis(); invalidate(); }
+    private int battery = -1; private long batteryAt = -60000;
+    private void list(Canvas c) {
+        long age = android.os.SystemClock.uptimeMillis() - listAt;
+        if (hideList && age > LIST_MS + FADE_MS) return;
+        int a = 255; if (hideList && age > LIST_MS) { a = (int) (255 * (1 - (age - LIST_MS) / (float) FADE_MS)); postInvalidateOnAnimation(); }
+        else if (hideList) postInvalidateDelayed(LIST_MS - age + 10);
+        if (listAt + age - batteryAt >= 60000) { battery = getContext().getSystemService(android.os.BatteryManager.class).getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY); batteryAt = listAt + age; }
+        float x = Math.max(0, was[0]) + 10 * dp, y = Math.max(0, was[1]) + 22 * dp; if (was[1] > 0) y += 4 * dp;
+        p.setTypeface(bold); p.setTextScaleX(1); p.setTextSize(15 * dp); p.setTextAlign(Paint.Align.LEFT);
+        String iso = isoFn == null ? "" : isoFn.get();
+        String[] t = {mode, android.text.format.DateFormat.getTimeFormat(getContext()).format(new java.util.Date()) + (battery > 0 ? "  " + battery + "%" : ""), iso == null ? "" : iso, showInfo ? info : ""};
+        for (int i = 0; i < t.length; i++) {
+            if (t[i].isEmpty()) continue;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3 * dp); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(Color.BLACK); p.setAlpha(a * 3 / 4); c.drawText(t[i], x, y, p);   // an edge to read on any scene
+            p.setStyle(Paint.Style.FILL); p.setColor(i == 0 ? accent : i == 2 && isoColor != null ? isoColor.getAsInt() | 0xFF000000 : Color.WHITE); p.setAlpha(a); c.drawText(t[i], x, y, p);
+            y += 19 * dp;
+        }
+        p.setAlpha(255);
+    }
+    private View picture; private final int[] was = {-1, -1, -1, -1};
+    /** The view with the live picture: it gets the room the bars leave. */
+    public void setPicture(View v) { picture = v; }
+    private void strips(RectF icons, RectF bar, boolean land, boolean iconsLeft) {
+        if (picture == null || getWidth() == 0) return;
+        float l = 0, t = 0, r = 0, b = 0;
+        if (!land) { t = Math.max(icons == null ? 0 : icons.bottom, 50 * dp); b = bar.height(); }
+        else if (iconsLeft) { l = icons.right; r = bar.width(); }
+        else { l = bar.width(); r = icons == null ? 0 : getWidth() - icons.left; }
+        int[] n = {Math.round(l), Math.round(t), Math.round(r), Math.round(b)};
+        if (java.util.Arrays.equals(n, was)) return;
+        System.arraycopy(n, 0, was, 0, 4);
+        picture.post(() -> {
+            android.view.ViewGroup.MarginLayoutParams m = (android.view.ViewGroup.MarginLayoutParams) picture.getLayoutParams();
+            m.setMargins(n[0], n[1], n[2], n[3]); picture.setLayoutParams(m);
+            picture.setTranslationX((n[0] - n[2]) / 2f); picture.setTranslationY((n[1] - n[3]) / 2f);   // it is centred on the whole screen
+        });
+    }
+    /** The plate behind a key's name. */
+    private void key(Canvas c, float x, float y, float r) {
+        RectF q = new RectF(x - r, y - r, x + r, y + r);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xE6000000); c.drawRoundRect(q, r * round, r * round, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f * dp); p.setColor(accent); c.drawRoundRect(q, r * round, r * round, p);
+    }
+    @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has) look(); }
 
     public void setBadges(List<Badge> b) {
         badges = b;
@@ -67,7 +205,7 @@ public class PonyOverlay extends View {
     }
     private boolean dialVisible(long now) { return lastTurn >= 0 && now - lastTurn < HOLD_MS + FADE_MS; }
 
-    public void setMode(String label) { mode = label.toUpperCase(Locale.ROOT); invalidate(); }
+    public void setMode(String label) { String m = label.toUpperCase(Locale.ROOT); if (!m.equals(mode)) { mode = m; showList(); } }
 
     private long flashAt = -1;
     private boolean dark;
@@ -146,42 +284,25 @@ public class PonyOverlay extends View {
             focusing = f;
         } catch (Throwable ignored) { }
         postInvalidateDelayed(focusing ? 120 : 500);   // follows photo / video / recording without hooks into the camera
-        // ---- the soft-key bar: Gallery | camera | Menu, like a feature phone's softkey row over the d-pad. Portrait: along
-        //      the bottom. Landscape: a column on the side away from the icons (the d-pad's side), text still level.
+        // ---- the key bar all our apps have: * on the left, the shutter in the middle. Upright along the bottom, on its
+        //      side a column away from the icons. The picture gets the room between the bars: nothing lies over it.
         RectF icons = anchorRect();
         boolean land = getWidth() > getHeight();
         boolean iconsLeft = icons != null && icons.centerX() < getWidth() / 2f;
         RectF bar = land ? (iconsLeft ? new RectF(getWidth() - 72 * dp, 0, getWidth(), getHeight()) : new RectF(0, 0, 72 * dp, getHeight()))
-                : new RectF(0, getHeight() - 46 * dp, getWidth(), getHeight());
-        p.setStyle(Paint.Style.FILL); p.setColor(0x99000000);
-        c.drawRect(bar, p);
-        p.setColor(0x33FFFFFF);
-        if (!land) c.drawRect(bar.left, bar.top, bar.right, bar.top + dp, p);
-        else if (iconsLeft) c.drawRect(bar.left, 0, bar.left + dp, getHeight(), p);
-        else c.drawRect(bar.right - dp, 0, bar.right, getHeight(), p);
-        p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); p.setTextSize(14 * dp); p.setColor(Color.WHITE);
-        String leftWord = recording ? (paused ? tr(R.string.pony_resume) : tr(R.string.pony_pause)) : tr(R.string.pony_gallery);
-        String rightWord = recording ? (canSnap ? tr(R.string.pony_photo_2) : "") : tr(R.string.pony_menu);
+                : new RectF(0, getHeight() - 52 * dp, getWidth(), getHeight());
+        strips(icons, bar, land, iconsLeft);
+        if (land) panel(c, bar, iconsLeft ? 0 : 2);
+        else { keyBar.setBounds(0, (int) bar.top, getWidth(), getHeight()); keyBar.draw(c); }
+        String leftKey = recording ? "◀" : "✱", leftWord = recording ? (paused ? tr(R.string.pony_resume) : tr(R.string.pony_pause)) : tr(R.string.pony_menu);
+        String rightKey = recording ? "▶" : "6", rightWord = recording ? (canSnap ? tr(R.string.pony_photo_2) : "") : tr(R.string.pony_gallery);
         if (!land) {
-            float ty = bar.centerY() + 5 * dp;
-            p.setTextAlign(Paint.Align.LEFT); c.drawText(leftWord, 14 * dp, ty, p);
-            p.setTextAlign(Paint.Align.RIGHT); c.drawText(rightWord, getWidth() - 14 * dp, ty, p);
-            if (showBadges && !recording) {   // the keys, small, after the words
-                p.setTextSize(11 * dp); p.setColor(0xFFFFB000);
-                p.setTextAlign(Paint.Align.LEFT); c.drawText("6", 14 * dp + measure(tr(R.string.pony_gallery), 14) + 5 * dp, ty, p);
-                p.setTextAlign(Paint.Align.RIGHT); c.drawText("*", getWidth() - 14 * dp - measure(tr(R.string.pony_menu), 14) - 5 * dp, ty, p);
-            }
-        } else {
-            p.setTextAlign(Paint.Align.CENTER);
-            if (recording) p.setTextSize(12 * dp);
-            c.drawText(recording ? (canSnap ? tr(R.string.pony_photo_2) : "") : tr(R.string.pony_menu), bar.centerX(), 30 * dp, p);
-            c.drawText(recording ? (paused ? tr(R.string.pony_resume) : tr(R.string.pony_pause)) : tr(R.string.pony_gallery), bar.centerX(), getHeight() - 24 * dp, p);
-            p.setTextSize(14 * dp);
-            if (showBadges && !recording) {
-                p.setTextSize(11 * dp); p.setColor(0xFFFFB000);
-                c.drawText("*", bar.centerX(), 45 * dp, p);
-                c.drawText("6", bar.centerX(), getHeight() - 9 * dp, p);
-            }
+            float half = getWidth() / 2f - 30 * dp;
+            job(c, leftKey, leftWord, 4 * dp, half - 2 * dp, bar.centerY());
+            job(c, rightKey, rightWord, getWidth() - half + 2 * dp, getWidth() - 4 * dp, bar.centerY());
+        } else {   // key above its job
+            jobColumn(c, recording ? rightKey : leftKey, recording ? rightWord : leftWord, bar, 10 * dp);
+            jobColumn(c, recording ? leftKey : rightKey, recording ? leftWord : rightWord, bar, getHeight() - 62 * dp);
         }
         float bx = bar.centerX(), by = bar.centerY();
         p.setTextAlign(Paint.Align.LEFT);
@@ -207,7 +328,7 @@ public class PonyOverlay extends View {
         if (focusing && android.os.SystemClock.uptimeMillis() - focusSince > 150) {
             int dots = (int) ((android.os.SystemClock.uptimeMillis() - focusSince) / 350 % 4);
             String fw = tr(R.string.pony_focusing, "...".substring(0, dots));
-            p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL)); p.setTextSize(16 * dp);
+            p.setTypeface(face); p.setTextScaleX(1); p.setTextSize(16 * dp);
             float tw = p.measureText(tr(R.string.pony_focusing_2));
             float cy = land ? getHeight() - 40 * dp : bar.top - 34 * dp, cx = land ? getWidth() / 2f : getWidth() / 2f;
             p.setStyle(Paint.Style.FILL); p.setColor(0x99000000);
@@ -217,8 +338,8 @@ public class PonyOverlay extends View {
             p.setTextAlign(Paint.Align.LEFT);
         }
         if (paused) {   // recording paused: say so at the top of the picture
-            p.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD)); p.setTextSize(15 * dp); p.setColor(0xFFFFB000);
-            p.setTextAlign(Paint.Align.CENTER); c.drawText("PAUSED", getWidth() / 2f, getHeight() / 2f, p); p.setTextAlign(Paint.Align.LEFT);
+            p.setTypeface(bold); p.setTextScaleX(1); p.setTextSize(15 * dp); p.setColor(accent);
+            p.setTextAlign(Paint.Align.CENTER); c.drawText(tr(R.string.pony_paused), getWidth() / 2f, getHeight() / 2f, p); p.setTextAlign(Paint.Align.LEFT);
         }
         // ---- the quick-settings row: over Open Camera's (now invisible) top icons, a cell per setting
         if (cells != null && !cells.isEmpty()) {
@@ -226,7 +347,7 @@ public class PonyOverlay extends View {
             boolean column = icons != null && icons.height() > icons.width();
             if (!column) { row.left = 0; row.right = getWidth(); row.top = 0; row.bottom = Math.max(row.bottom, 50 * dp); }
             else { row.top = 0; row.bottom = getHeight(); if (iconsLeft) row.left = 0; else row.right = getWidth(); }
-            p.setStyle(Paint.Style.FILL); p.setColor(0x80000000); c.drawRect(row, p);
+            panel(c, row, !column ? 3 : iconsLeft ? 2 : 0);
             int n = cells.size();
             for (int i = 0; i < n; i++) {
                 Cell cell = cells.get(i);
@@ -234,19 +355,22 @@ public class PonyOverlay extends View {
                         : new RectF(row.left + row.width() * i / n, row.top, row.left + row.width() * (i + 1) / n, row.bottom);
                 String v; try { v = cell.value.get(); } catch (Throwable e) { v = ""; }
                 p.setTextAlign(Paint.Align.CENTER); p.setShadowLayer(2 * dp, 0, 0, Color.BLACK);
-                p.setTypeface(Typeface.create("sans-serif-condensed", Typeface.NORMAL)); p.setTextSize(10 * dp); p.setColor(0xFFBBBBBB);
-                c.drawText(cell.title.toUpperCase(Locale.ROOT), r.centerX(), r.centerY() - 5 * dp, p);
-                p.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD)); p.setTextSize(14 * dp); p.setColor(Color.WHITE);
+                p.setTypeface(face); p.setTextScaleX(SLIM); p.setTextSize(10 * dp); p.setColor(0xFFBBBBBB);
+                String title = cell.title.toUpperCase(Locale.ROOT);
+                float tw0 = p.measureText(title), max0 = r.width() - 4 * dp;
+                if (tw0 > max0) p.setTextSize(10 * dp * max0 / tw0);   // wide theme fonts and long translations
+                float low = column ? 5 * dp : 0;   // clear of the key plate
+                c.drawText(title, r.centerX(), r.centerY() - 5 * dp + low, p);
+                p.setTypeface(bold); p.setTextScaleX(SLIM); p.setTextSize(14 * dp); p.setColor(Color.WHITE);
                 float vw = p.measureText(v), max = r.width() - 6 * dp;
                 if (vw > max && vw > 0) p.setTextSize(14 * dp * max / vw);
-                c.drawText(v, r.centerX(), r.centerY() + 11 * dp, p);
+                c.drawText(v, r.centerX(), r.centerY() + 11 * dp + low, p);
                 p.clearShadowLayer();
                 if (showBadges) {   // the key, top right of the cell
                     float bx2 = r.right - 9 * dp, by2 = r.top + 9 * dp, rr = 7 * dp;
-                    p.setStyle(Paint.Style.FILL); p.setColor(0xE6000000); c.drawCircle(bx2, by2, rr, p);
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.1f * dp); p.setColor(0xFFFFB000); c.drawCircle(bx2, by2, rr, p);
+                    key(c, bx2, by2, rr);
                     p.setStyle(Paint.Style.FILL); p.setColor(Color.WHITE);
-                    p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); p.setTextSize(10 * dp);
+                    p.setTypeface(bold); p.setTextScaleX(1); p.setTextSize(10 * dp);
                     c.drawText(cell.key, bx2, by2 + 3.5f * dp, p);
                 }
                 if (i > 0) {   // thin dividers
@@ -259,14 +383,14 @@ public class PonyOverlay extends View {
         }
         // ---- the zoom: a small label in the free corner next to the bar (portrait: above it on the left; landscape:
         //      bottom, just inside the bar); its slider only while zooming (about 1.5 s)
-        if (hasZoom && zoomMax > 1.01f) {
+        if (hasZoom && zoomMax > 1.01f && !(dialVisible(android.os.SystemClock.uptimeMillis()) && stops != null)) {   // the dial turns there
             float zx, zy;
             if (!land) { zx = 12 * dp; zy = bar.top - 10 * dp; }
             else if (iconsLeft) { zx = bar.left - 52 * dp; zy = getHeight() - 12 * dp; }
             else { zx = bar.right + 12 * dp; zy = getHeight() - 12 * dp; }
             p.setShadowLayer(2 * dp, 0, 0, Color.BLACK);
-            p.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD)); p.setTextSize(10 * dp); p.setColor(0xFFDDDDDD);
-            c.drawText("ZOOM", zx, zy - 15 * dp, p);
+            p.setTypeface(bold); p.setTextScaleX(SLIM); p.setTextSize(10 * dp); p.setColor(0xFFDDDDDD);
+            c.drawText(tr(R.string.pony_zoom), zx, zy - 15 * dp, p);
             p.setTextSize(15 * dp); p.setColor(Color.WHITE);
             c.drawText(String.format(Locale.ROOT, "%.1f×", zoom), zx, zy, p);
             p.clearShadowLayer();
@@ -278,14 +402,14 @@ public class PonyOverlay extends View {
                 p.setColor(0x66000000); c.drawRoundRect(new RectF(x - 7 * dp, top - 7 * dp, x + 7 * dp, bottom + 7 * dp), 7 * dp, 7 * dp, p);
                 p.setColor(0x88FFFFFF); c.drawRect(x - 1 * dp, top, x + 1 * dp, bottom, p);
                 float ky = bottom - f * (bottom - top);
-                p.setColor(0xFFFFB000); c.drawRect(x - 1.5f * dp, ky, x + 1.5f * dp, bottom, p);
+                p.setColor(accent); c.drawRect(x - 1.5f * dp, ky, x + 1.5f * dp, bottom, p);
                 p.setColor(Color.WHITE); c.drawCircle(x, ky, 5 * dp, p);
                 postInvalidateOnAnimation();
             }
         }
         // ---- the digit badges, bottom-right corner of each visible control
         if (badges != null && showBadges) {
-            p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+            p.setTypeface(bold); p.setTextScaleX(1);
             p.setTextSize(11 * dp); p.setTextAlign(Paint.Align.CENTER);
             for (Badge b : badges) {
                 if (b.v == null || b.v.getVisibility() != VISIBLE || !b.v.isShown() || b.v.getWidth() == 0) continue;
@@ -295,8 +419,7 @@ public class PonyOverlay extends View {
                 else { x = vis.right - me[0] - 7 * dp; y = vis.bottom - me[1] - 7 * dp; }
                 x = Math.max(r + dp, Math.min(getWidth() - r - dp, x));   // never cut off by the screen edge
                 y = Math.max(r + dp, Math.min(getHeight() - r - dp, y));
-                p.setStyle(Paint.Style.FILL); p.setColor(0xE6000000); c.drawCircle(x, y, r, p);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f * dp); p.setColor(0xFFFFB000); c.drawCircle(x, y, r, p);
+                key(c, x, y, r);
                 p.setStyle(Paint.Style.FILL); p.setColor(Color.WHITE);
                 if (b.key.equals("UD")) {   // up / down: two small arrows
                     android.graphics.Path t = new android.graphics.Path();
@@ -307,30 +430,7 @@ public class PonyOverlay extends View {
                 else c.drawText(b.key, x, y + 4 * dp, p);
             }
         }
-        // ---- the mode chip, top left under the status line
-        p.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
-        p.setTextSize(13 * dp); p.setTextAlign(Paint.Align.LEFT);
-        float tw = p.measureText(mode), cw = tw + 16 * dp, ch = 22 * dp;
-        RectF ar = anchorRect(), chip;
-        boolean chipLeftAligned = false;
-        if (ar != null && ar.height() > ar.width()) {   // icons in a column (rotated): beside it, under the status text
-            float top = getHeight() * 0.22f;
-            if (ar.centerX() < getWidth() / 2f) { chip = new RectF(ar.right + 10 * dp, top, ar.right + 10 * dp + cw, top + ch); chipLeftAligned = true; }
-            else chip = new RectF(ar.left - 10 * dp - cw, top, ar.left - 10 * dp, top + ch);
-        } else {   // icons in a row: under its right end
-            float right = ar != null ? ar.right - 6 * dp : getWidth() - 10 * dp, top = (ar != null ? ar.bottom : getHeight() * 0.12f) + 22 * dp;
-            chip = new RectF(right - cw, top, right, top + ch);
-        }
-        p.setStyle(Paint.Style.FILL); p.setColor(0xB3000000); c.drawRoundRect(chip, 11 * dp, 11 * dp, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1 * dp); p.setColor(0xFFFFB000); c.drawRoundRect(chip, 11 * dp, 11 * dp, p);
-        p.setStyle(Paint.Style.FILL); p.setColor(Color.WHITE); c.drawText(mode, chip.left + 8 * dp, chip.bottom - 6 * dp, p);
-        if (showInfo && !info.isEmpty()) {   // free space / shots left, right-aligned under the chip, with a soft shadow to read on any scene
-            p.setTypeface(Typeface.create("sans-serif-condensed", Typeface.NORMAL)); p.setTextSize(12 * dp);
-            p.setTextAlign(chipLeftAligned ? Paint.Align.LEFT : Paint.Align.RIGHT);
-            p.setShadowLayer(2 * dp, 0, 0, Color.BLACK);
-            c.drawText(info, chipLeftAligned ? chip.left : chip.right, chip.bottom + 15 * dp, p);
-            p.clearShadowLayer(); p.setTextAlign(Paint.Align.LEFT);
-        }
+        list(c);
         // ---- the dial: the top of a big knurled wheel above the shutter, the chosen mode under the notch
         long now = android.os.SystemClock.uptimeMillis();
         if (!dialVisible(now) || stops == null) return;
@@ -340,6 +440,7 @@ public class PonyOverlay extends View {
         int a = (int) (dialAlpha * 255);
         float w = getWidth(), R = w * 0.62f, cx = w / 2f, cy = getHeight() * 0.74f + R;
         float step = 24;   // degrees between stops
+        c.save(); c.clipRect(land ? iconsLeft ? icons.right : bar.right : 0, 0, land ? iconsLeft ? bar.left : icons == null ? w : icons.left : w, land ? getHeight() : bar.top);   // not over the bars
         p.setAlpha(a);
         p.setStyle(Paint.Style.FILL); p.setColor(Color.argb((int) (a * 0.85f), 20, 20, 22));
         c.drawCircle(cx, cy, R, p);
@@ -368,10 +469,10 @@ public class PonyOverlay extends View {
             c.restore();
         }
         // the notch the chosen mode sits under
-        p.setColor(Color.argb(a, 255, 176, 0));
+        p.setColor((accent & 0xFFFFFF) | (a << 24));
         float ny = cy - R - 3 * dp;
         android.graphics.Path n = new android.graphics.Path();
         n.moveTo(cx - 7 * dp, ny - 8 * dp); n.lineTo(cx + 7 * dp, ny - 8 * dp); n.lineTo(cx, ny + 2 * dp); n.close();
-        c.drawPath(n, p);
+        c.drawPath(n, p); c.restore();
     }
 }

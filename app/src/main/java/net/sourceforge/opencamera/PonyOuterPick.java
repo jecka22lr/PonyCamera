@@ -98,7 +98,7 @@ public class PonyOuterPick extends Activity {
             p.setColor(0x99000000);
             c.drawRect(ox, oy, ox + src.getWidth() * s, fs.top, p); c.drawRect(ox, fs.bottom, ox + src.getWidth() * s, oy + src.getHeight() * s, p);
             c.drawRect(ox, fs.top, fs.left, fs.bottom, p); c.drawRect(fs.right, fs.top, ox + src.getWidth() * s, fs.bottom, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * d); p.setColor(0xFFFFB000); c.drawRect(fs, p); p.setStyle(Paint.Style.FILL);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * d); p.setColor(net.sourceforge.opencamera.ui.PonyOverlay.accentOf(getContext())); c.drawRect(fs, p); p.setStyle(Paint.Style.FILL);
             // the title and the keys
             p.setColor(Color.WHITE); p.setTextSize(14 * d); p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             c.drawText(tr(R.string.pony_outer_screen_picture), 12 * d, 24 * d, p);
