@@ -61,6 +61,7 @@ public class PonyViewer extends Activity {
     static final String[][] KEYS = {{"1", tr(R.string.pony_share_2)}, {"2", tr(R.string.pony_edit)}, {"3", tr(R.string.pony_rotate)}, {"4", tr(R.string.pony_copy)}, {"5", tr(R.string.pony_rename)},
             {"6", tr(R.string.pony_delete_2)}, {"7", tr(R.string.pony_info)}, {"8", tr(R.string.pony_set_as)}, {"9", tr(R.string.pony_favourite)}, {"*", tr(R.string.pony_more)}};
 
+    /** Shows one photo or video, large. */
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         items = new ArrayList<>(sItems);
@@ -74,6 +75,7 @@ public class PonyViewer extends Activity {
 
     @Override protected void onDestroy() { super.onDestroy(); pool.shutdownNow(); main.removeCallbacksAndMessages(null); }
 
+    /** The one that is shown. */
     private PonyGallery.Item cur() { return items.get(index); }
 
     /** Another app asked to show a photo / video: show it, and browse its folder when it's one of the phone's. */
@@ -118,8 +120,10 @@ public class PonyViewer extends Activity {
             items.add(i);
         }
     }
+    /** The number Android knows it by. */
     private static String id(Uri u) { String s = u.getLastPathSegment(); return s == null ? "" : s; }
 
+    /** Reads the photo in the background; an older one that arrives late is dropped. */
     private void load() {
         final int want = index; final PonyGallery.Item it = cur();
         zoom = 1; panX = panY = 0;
@@ -149,6 +153,7 @@ public class PonyViewer extends Activity {
         view.invalidate();
     }
 
+    /** To the next or the one before, and round at the ends. */
     private void go(int d) {
         if (items.size() < 2) return;
         index = (index + d + items.size()) % items.size();
@@ -157,6 +162,7 @@ public class PonyViewer extends Activity {
 
     // ------------------------------------------------------------ keys
 
+    /** The keys: browse, zoom, look around, and one key for each thing in the bar. */
     @Override public boolean onKeyDown(int k, KeyEvent e) {
         if (slideshow && k != KeyEvent.KEYCODE_BACK) { stopSlideshow(); return true; }
         switch (k) {
@@ -183,14 +189,18 @@ public class PonyViewer extends Activity {
         return super.onKeyDown(k, e);
     }
 
+    /** Changes the size. */
     private void setZoom(float z) { if (z <= 1.01f) { z = 1; panX = panY = 0; } zoom = z; clampPan(); view.invalidate(); }
+    /** Looks around in a photo that is larger than the screen. */
     private void pan(int dx, int dy) { float step = view.getWidth() * 0.15f; panX += dx * step; panY += dy * step; clampPan(); view.invalidate(); }
+    /** Stops at the edges. */
     private void clampPan() {
         if (bmp == null) return;
         RectF r = fitRect(); float w = r.width() * zoom, h = r.height() * zoom;
         float mx = Math.max(0, (w - view.getWidth()) / 2), my = Math.max(0, (h - view.getHeight()) / 2);
         panX = Math.max(-mx, Math.min(mx, panX)); panY = Math.max(-my, Math.min(my, panY));
     }
+    /** Where the photo is when it just fits. */
     private RectF fitRect() {
         float vw = view.getWidth(), vh = view.getHeight(), s = Math.min(vw / bmp.getWidth(), vh / bmp.getHeight());
         float w = bmp.getWidth() * s, h = bmp.getHeight() * s;
@@ -199,21 +209,26 @@ public class PonyViewer extends Activity {
 
     // ------------------------------------------------------------ actions
 
+    /** A short message. */
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 
+    /** Shares it, after asking about place and camera details. */
     private void share() { PonyShare.share(this, java.util.Collections.singletonList(cur())); }   // with the privacy check
 
+    /** Opens the editor. */
     private void edit() {
         if (cur().video) { toast(tr(R.string.pony_videos_cant_be_edited_here)); return; }
         startActivityForResult(new Intent(this, PonyEditor.class).setData(cur().uri).putExtra("name", cur().name)
                 .putExtra("vol", cur().vol), REQ_EDIT);
     }
 
+    /** Opens it in another app. */
     private void openWith(boolean chooser) {
         Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(cur().uri, cur().mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try { startActivity(chooser ? Intent.createChooser(i, tr(R.string.pony_open_with)) : i); } catch (Throwable e) { toast(tr(R.string.pony_no_app_can_open_this)); }
     }
 
+    /** Uses the photo for something: wallpaper, contact, outer screen. */
     private void setAs() {
         if (cur().video) { toast(tr(R.string.pony_only_photos_can_be_set_as_a)); return; }
         final Intent i = new Intent(Intent.ACTION_ATTACH_DATA).setDataAndType(cur().uri, cur().mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -258,6 +273,7 @@ public class PonyViewer extends Activity {
         });
     }
 
+    /** Copies it to the phone or the memory card. */
     private void copy() {
         PonyGallery.Item it = cur();
         String other = MediaStore.VOLUME_EXTERNAL_PRIMARY.equals(it.vol) ? PonyGallery.sdVolume(this) : MediaStore.VOLUME_EXTERNAL_PRIMARY;
@@ -269,6 +285,7 @@ public class PonyViewer extends Activity {
         });
     }
 
+    /** Gives it another name; the ending stays. */
     private void rename() {
         final PonyGallery.Item it = cur();
         String name = it.name == null ? "" : it.name, ext = "";
@@ -295,6 +312,7 @@ public class PonyViewer extends Activity {
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 
+    /** Deletes it; Android asks first. */
     private void delete() {
         try {
             android.app.PendingIntent pi = MediaStore.createDeleteRequest(getContentResolver(), java.util.Collections.singletonList(cur().uri));
@@ -302,6 +320,7 @@ public class PonyViewer extends Activity {
         } catch (Throwable e) { toast(tr(R.string.pony_couldnt_delete, e.getMessage())); }
     }
 
+    /** Makes it a favourite, or no longer; Android asks first. */
     private void favourite() {
         try {
             android.app.PendingIntent pi = MediaStore.createFavoriteRequest(getContentResolver(), java.util.Collections.singletonList(cur().uri), !favourite);
@@ -309,6 +328,7 @@ public class PonyViewer extends Activity {
         } catch (Throwable e) { toast(tr(R.string.pony_couldnt_change_favourite, e.getMessage())); }
     }
 
+    /** Size, date, place and camera details. */
     private void info() {
         final PonyGallery.Item it = cur();
         pool.execute(() -> {
@@ -340,6 +360,7 @@ public class PonyViewer extends Activity {
         });
     }
 
+    /** What has no key of its own. */
     private void more() {
         String[] l = {tr(R.string.pony_open_with_2), tr(R.string.pony_slideshow), tr(R.string.pony_back_to_the_camera)};
         new AlertDialog.Builder(this).setItems(l, (d, w) -> {
@@ -350,9 +371,12 @@ public class PonyViewer extends Activity {
     }
 
     private final Runnable slideNext = new Runnable() { @Override public void run() { if (!slideshow) return; go(1); main.postDelayed(this, 3500); } };
+    /** Starts the slideshow. */
     private void startSlideshow() { slideshow = true; bars = false; view.invalidate(); toast(tr(R.string.pony_any_key_stops_the_slideshow)); main.postDelayed(slideNext, 3500); }
+    /** Stops the slideshow. */
     private void stopSlideshow() { slideshow = false; main.removeCallbacks(slideNext); bars = true; view.invalidate(); }
 
+    /** Android's answer: changed, renamed or deleted. */
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == REQ_WRITE && res == RESULT_OK && afterGrant != null) { Runnable r = afterGrant; afterGrant = null; r.run(); }
@@ -369,11 +393,14 @@ public class PonyViewer extends Activity {
 
     // ------------------------------------------------------------ drawing
 
+    /** What draws the photo and the bar. */
     final class PhotoView extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         final float d = getResources().getDisplayMetrics().density;
+        /** Makes the view. */
         PhotoView(Context c) { super(c); setBackgroundColor(Color.BLACK); setFocusable(true); }
 
+        /** Draws the photo, and the bar when it is wanted. */
         @Override protected void onDraw(Canvas c) {
             if (bmp != null && bmpFor == index) {
                 RectF r = fitRect();

@@ -20,8 +20,10 @@ import java.io.OutputStream;
  *  cropped to the paper (the bright area), black text on white (contrast stretched between the darkest and brightest
  *  tenth). The original photo stays as it is. */
 final class PonyDoc {
+    /** Only functions, nothing to make. */
     private PonyDoc() { }
 
+    /** Turns a photo of a page into a clean page, as a new picture beside the photo. */
     static void process(Context c, Uri uri) {
         new Thread(() -> {
             String done = null;
@@ -92,6 +94,7 @@ final class PonyDoc {
         }).start();
     }
 
+    /** How much of a row or column is as bright as paper. */
     private static double brightShare(byte[] g, int w, int h, int idx, boolean row, int th) {
         int n = 0, b = 0;
         if (row) for (int x = 0; x < w; x += 4) { n++; if ((g[idx * w + x] & 255) > th) b++; }

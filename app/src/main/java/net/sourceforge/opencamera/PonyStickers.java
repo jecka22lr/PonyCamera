@@ -58,6 +58,7 @@ public class PonyStickers extends Activity {
     final Handler main = new Handler(Looper.getMainLooper());
     final android.util.LruCache<Object, Drawable> pics = new android.util.LruCache<>(48);
 
+    /** The stickers, to choose one. */
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setTitle(tr(R.string.pony_stickers_2));
@@ -86,11 +87,13 @@ public class PonyStickers extends Activity {
 
     @Override protected void onDestroy() { super.onDestroy(); pool.shutdownNow(); }
 
+    /** 1 to 4 go to a tab. */
     @Override public boolean onKeyDown(int k, KeyEvent e) {
         if (k >= KeyEvent.KEYCODE_1 && k <= KeyEvent.KEYCODE_4) { show(k - KeyEvent.KEYCODE_1); return true; }
         return super.onKeyDown(k, e);
     }
 
+    /** Shows a tab, and remembers it. */
     void show(int t) {
         tab = t;
         getSharedPreferences("pony_stickers", MODE_PRIVATE).edit().putInt("tab", t).apply();
@@ -107,6 +110,7 @@ public class PonyStickers extends Activity {
         grid.requestFocus();
     }
 
+    /** Finds the user's own stickers. */
     void loadImages() {
         String[] cols = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.VOLUME_NAME};
         try (Cursor c = getContentResolver().query(MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL), cols,
@@ -116,6 +120,7 @@ public class PonyStickers extends Activity {
         } catch (Throwable ignored) { }
     }
 
+    /** Takes a sticker, or adds a new one. */
     void pick(int pos) {
         Object o = items.get(pos);
         if ("+add".equals(o)) {
@@ -164,10 +169,12 @@ public class PonyStickers extends Activity {
         });
     }
 
+    /** Turns the stickers into squares. */
     final class Adapter extends BaseAdapter {
         @Override public int getCount() { return items.size(); }
         @Override public Object getItem(int i) { return items.get(i); }
         @Override public long getItemId(int i) { return i; }
+        /** Fills a square; moving stickers move. */
         @Override public View getView(int pos, View conv, ViewGroup parent) {
             float d = getResources().getDisplayMetrics().density;
             Object o = items.get(pos);

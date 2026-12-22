@@ -40,6 +40,7 @@ public class PonyWallFrame extends Activity {
     int sw, sh;                                        // the screen, in real pixels
     FrameView view;
 
+    /** Picks the part of a photo for the wallpaper. */
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         DisplayMetrics m = new DisplayMetrics();
@@ -79,6 +80,7 @@ public class PonyWallFrame extends Activity {
         return new RectF(x, y, x + w, y + h);
     }
 
+    /** The keys: move, larger, smaller, use it. */
     @Override public boolean onKeyDown(int k, KeyEvent e) {
         float step = 0.03f;
         switch (k) {
@@ -96,6 +98,7 @@ public class PonyWallFrame extends Activity {
         return true;
     }
 
+    /** Asks: home screen, lock screen or both. */
     void ask() {
         new AlertDialog.Builder(this).setTitle(tr(R.string.pony_set_wallpaper))
                 .setItems(new String[]{tr(R.string.pony_home_screen), tr(R.string.pony_lock_screen), tr(R.string.pony_home_and_lock_screens)}, (d, w) -> apply(
@@ -104,6 +107,7 @@ public class PonyWallFrame extends Activity {
                 .show();
     }
 
+    /** Sets it in the background. */
     void apply(int which) {
         Toast.makeText(this, tr(R.string.pony_setting_wallpaper), Toast.LENGTH_SHORT).show();
         final RectF f = frame();
@@ -128,10 +132,13 @@ public class PonyWallFrame extends Activity {
 
     @Override protected void onDestroy() { super.onDestroy(); if (src != null) src.recycle(); }
 
+    /** What draws the photo and the frame. */
     final class FrameView extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         final float d = getResources().getDisplayMetrics().density;
+        /** Makes the view. */
         FrameView(Context c) { super(c); setBackgroundColor(Color.BLACK); setFocusable(true); }
+        /** Draws the photo with the frame. */
         @Override protected void onDraw(Canvas c) {
             float top = 36 * d, bottom = getHeight() - 44 * d;
             float s = Math.min(getWidth() / (float) src.getWidth(), (bottom - top) / src.getHeight());

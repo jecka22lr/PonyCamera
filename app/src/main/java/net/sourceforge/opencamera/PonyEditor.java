@@ -78,6 +78,7 @@ public class PonyEditor extends Activity {
     final ExecutorService pool = Executors.newSingleThreadExecutor();
     final Handler main = new Handler(Looper.getMainLooper());
 
+    /** The photo editor. The photo itself never changes: saving makes a new one. */
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         uri = getIntent().getData(); name = getIntent().getStringExtra("name"); vol = getIntent().getStringExtra("vol");
@@ -93,6 +94,7 @@ public class PonyEditor extends Activity {
 
     @Override protected void onDestroy() { super.onDestroy(); pool.shutdownNow(); }
 
+    /** Reads the photo, not larger than this. Editing uses a small copy, saving the large one. */
     Bitmap decode(int maxSide) throws java.io.IOException {
         return ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), uri), (d, info, src) -> {
             int w = info.getSize().getWidth(), h = info.getSize().getHeight(), s = 1;
@@ -103,10 +105,12 @@ public class PonyEditor extends Activity {
         });
     }
 
+    /** A short message. */
     void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 
     // ------------------------------------------------------------ the colour part, as one ColorMatrix
 
+    /** All colour changes in one step. */
     ColorMatrix colour() {
         ColorMatrix m = new ColorMatrix();
         if (auto != null) m.postConcat(new ColorMatrix(new float[]{auto[0], 0, 0, 0, auto[1], 0, auto[2], 0, 0, auto[3], 0, 0, auto[4], 0, auto[5], 0, 0, 0, 1, 0}));
@@ -119,6 +123,7 @@ public class PonyEditor extends Activity {
         return m;
     }
 
+    /** The colours of a filter. */
     static ColorMatrix filterMatrix(int f) {
         ColorMatrix m = new ColorMatrix();
         switch (FILTERS[f]) {
@@ -134,6 +139,7 @@ public class PonyEditor extends Activity {
         }
         return m;
     }
+    /** More or less contrast. */
     static ColorMatrix contrastM(float c) { float t = (1 - c) * 128; return new ColorMatrix(new float[]{c, 0, 0, 0, t, 0, c, 0, 0, t, 0, 0, c, 0, t, 0, 0, 0, 1, 0}); }
 
     /** Auto-enhance: stretch each channel so its darkest 0.5 % goes black and its brightest 0.5 % goes white. */
@@ -169,7 +175,9 @@ public class PonyEditor extends Activity {
         m.postTranslate(-r.left, -r.top);
         return m;
     }
+    /** How wide the photo is after turning. */
     int turnedW(Bitmap b) { return rot % 2 == 0 ? b.getWidth() : b.getHeight(); }
+    /** How high the photo is after turning. */
     int turnedH(Bitmap b) { return rot % 2 == 0 ? b.getHeight() : b.getWidth(); }
 
     /** The whole edit applied to a picture: turn, flip, crop, colour, resize. */
@@ -191,6 +199,7 @@ public class PonyEditor extends Activity {
 
     // ------------------------------------------------------------ keys
 
+    /** The keys, for the tool that is open. */
     @Override public boolean onKeyDown(int k, KeyEvent e) {
         if (preview == null) return super.onKeyDown(k, e);
         switch (mode) {
@@ -223,8 +232,10 @@ public class PonyEditor extends Activity {
         return super.onKeyDown(k, e);
     }
 
+    /** Something changed: draw again. */
     void changed() { dirty = true; view.invalidate(); }
 
+    /** Back leaves the tool first, and asks before changes are lost. */
     @Override public void onBackPressed() {
         if (mode != Mode.TOOLS) { mode = Mode.TOOLS; view.invalidate(); return; }
         if (!dirty) { super.onBackPressed(); return; }
@@ -236,6 +247,7 @@ public class PonyEditor extends Activity {
                 }).show();
     }
 
+    /** Back to the photo as it was. */
     void undoAll() {
         rot = 0; flipH = flipV = false; crop.set(0, 0, 1, 1); bright = contrast = sat = warmth = 0; filter = 0; auto = null; scale = 1;
         for (Layer l : layers) if (l.bmp != null) l.bmp.recycle();
@@ -316,6 +328,7 @@ public class PonyEditor extends Activity {
             toast(tr(R.string.pony_d_pad_moves_2_bigger_8_smaller));
         }).show();
     }
+    /** The keys while cropping. */
     boolean cropKey(int k) {
         float step = 0.03f;
         RectF r = cropEdit;
@@ -438,6 +451,7 @@ public class PonyEditor extends Activity {
         return true;
     }
 
+    /** When the photo was taken, for the date stamp. */
     java.util.Date dateOf() {
         try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
             androidx.exifinterface.media.ExifInterface x = new androidx.exifinterface.media.ExifInterface(in);
@@ -447,6 +461,7 @@ public class PonyEditor extends Activity {
         return new java.util.Date();
     }
 
+    /** One of the fonts for text. */
     static Typeface face(int f) {
         switch (f) {
             case 0: return Typeface.create(Typeface.MONOSPACE, Typeface.BOLD);
@@ -520,6 +535,7 @@ public class PonyEditor extends Activity {
         }
     }
 
+    /** Makes the saved photo smaller. */
     void resizeMenu() {
         String[] l = {tr(R.string.pony_full_size), "75 %", "50 %", "25 %"};
         float[] s = {1, 0.75f, 0.5f, 0.25f};
@@ -528,6 +544,7 @@ public class PonyEditor extends Activity {
 
     // ------------------------------------------------------------ save: the full photo, as a copy next to it
 
+    /** Applies everything to the large photo and saves it as a new one. */
     void save() {
         if (mode != Mode.TOOLS) mode = Mode.TOOLS;
         toast(tr(R.string.pony_saving));
@@ -558,11 +575,14 @@ public class PonyEditor extends Activity {
 
     // ------------------------------------------------------------ drawing
 
+    /** What draws the photo and the tools. */
     final class EditView extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         final float d = getResources().getDisplayMetrics().density;
+        /** Makes the view. */
         EditView(Context c) { super(c); setBackgroundColor(Color.BLACK); setFocusable(true); }
 
+        /** Draws the photo as it will be, and the open tool. */
         @Override protected void onDraw(Canvas c) {
             if (preview == null) return;
             float top = 40 * d, bottom = getHeight() - (mode == Mode.TOOLS ? 92 * d : 56 * d);

@@ -66,10 +66,12 @@ public class PonyWallpapers extends Activity {
     final ExecutorService pool = Executors.newFixedThreadPool(2);
     final Handler main = new Handler(Looper.getMainLooper());
     final LruCache<String, Bitmap> thumbs = new LruCache<String, Bitmap>(4 * 1024 * 1024) {
+        /** Counted by size, so the thumbnails never take more memory than allowed. */
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
     final List<Item> items = new ArrayList<>();
 
+    /** Where wallpapers come from, and the wallpapers of one place. */
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         String source = getIntent().getStringExtra(EXTRA_SOURCE);
@@ -78,6 +80,7 @@ public class PonyWallpapers extends Activity {
 
     @Override protected void onDestroy() { super.onDestroy(); pool.shutdownNow(); }
 
+    /** The wallpaper is set, so this page is done too. */
     @Override protected void onActivityResult(int req, int res, Intent data) {
         if (req == REQ && res == RESULT_OK) { setResult(RESULT_OK); finish(); }   // set: close the whole picker
     }
@@ -94,6 +97,7 @@ public class PonyWallpapers extends Activity {
         rows.add(new String[]{tr(R.string.pony_live_wallpapers), tr(R.string.pony_moving_wallpapers_they_use_more_battery_and), "live"});
         ListView list = new ListView(this);
         list.setAdapter(new ArrayAdapter<String[]>(this, android.R.layout.simple_list_item_2, android.R.id.text1, rows) {
+            /** Fills a row. */
             @Override public View getView(int pos, View v, ViewGroup parent) {
                 v = super.getView(pos, v, parent);
                 ((TextView) v.findViewById(android.R.id.text1)).setText(rows.get(pos)[0]);
@@ -109,6 +113,7 @@ public class PonyWallpapers extends Activity {
         setContentView(list);
     }
 
+    /** Whether an app is there. */
     boolean installed(String pkg) {
         try { getPackageManager().getApplicationInfo(pkg, 0); return true; } catch (Throwable e) { return false; }
     }
@@ -131,6 +136,7 @@ public class PonyWallpapers extends Activity {
         setContentView(g);
     }
 
+    /** Takes a wallpaper. */
     void pick(Item i) {
         if (i.live != null) {
             new AlertDialog.Builder(this).setTitle(i.label).setMessage(tr(R.string.pony_use_this_live_wallpaper_on_the_home))
@@ -152,6 +158,7 @@ public class PonyWallpapers extends Activity {
         } catch (Throwable e) { Toast.makeText(this, tr(R.string.pony_couldnt_set_the_live_wallpaper), Toast.LENGTH_SHORT).show(); }
     }
 
+    /** The wallpapers of older Androids that come with the ROM. */
     List<Item> classicItems() {
         List<Item> l = new ArrayList<>();
         File[] fs = new File(CLASSICS).listFiles();
@@ -199,6 +206,7 @@ public class PonyWallpapers extends Activity {
         return l;
     }
 
+    /** The moving wallpapers. */
     List<Item> liveItems() {
         List<Item> l = new ArrayList<>();
         PackageManager pm = getPackageManager();
@@ -213,6 +221,7 @@ public class PonyWallpapers extends Activity {
         return l;
     }
 
+    /** A small picture of a wallpaper. */
     Bitmap thumb(Item i, int size) {
         try {
             if (i.info != null) {
@@ -233,10 +242,12 @@ public class PonyWallpapers extends Activity {
         } catch (Throwable e) { return null; }
     }
 
+    /** Turns the wallpapers into squares. */
     final class Adapter extends BaseAdapter {
         @Override public int getCount() { return items.size(); }
         @Override public Object getItem(int p) { return items.get(p); }
         @Override public long getItemId(int p) { return p; }
+        /** Fills a square with picture and name. */
         @Override public View getView(int pos, View v, ViewGroup parent) {
             float d = getResources().getDisplayMetrics().density;
             LinearLayout box; ImageView img; TextView t;

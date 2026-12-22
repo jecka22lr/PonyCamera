@@ -26,6 +26,7 @@ public class PonySettings extends Activity {
     /** Set when Advanced is picked: the camera opens Open Camera's full settings once it's back. */
     public static boolean wantAdvanced;
 
+    /** The camera's settings, as an ordinary Android settings page. */
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setTitle(tr(R.string.pony_camera_settings));
@@ -35,9 +36,11 @@ public class PonySettings extends Activity {
 
     @Override public boolean onNavigateUp() { finish(); return true; }
 
+    /** The page itself. It uses the same settings as Open Camera does. */
     public static class Screen extends PreferenceFragment {
         private Bundle oc;
 
+        /** Builds the page out of what this camera can do. */
         @Override public void onCreate(Bundle b) {
             super.onCreate(b);
             oc = getActivity().getIntent().getBundleExtra(EXTRA);
@@ -138,10 +141,12 @@ public class PonySettings extends Activity {
             about.addPreference(cred);
         }
 
+        /** A heading. */
         private PreferenceCategory cat(PreferenceScreen s, String t) {
             PreferenceCategory c = new PreferenceCategory(getActivity()); c.setTitle(t); s.addPreference(c); return c;
         }
 
+        /** A switch. */
         private SwitchPreference sw(PreferenceCategory cat, String key, String title, String summary, boolean def) {
             SwitchPreference p = new SwitchPreference(getActivity());
             p.setKey(key); p.setTitle(title); if (summary != null) p.setSummary(summary); p.setDefaultValue(def);
@@ -149,6 +154,7 @@ public class PonySettings extends Activity {
             return p;
         }
 
+        /** A list to choose from. */
         private ListPreference list(PreferenceCategory cat, String key, String title, String[] entries, String[] values, String def) {
             ListPreference p = new ListPreference(getActivity());
             p.setKey(key); p.setTitle(title); p.setDialogTitle(title);

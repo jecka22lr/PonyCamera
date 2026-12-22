@@ -32,6 +32,7 @@ public class PonyOverlay extends View {
     private float dialAlpha;   // 0 hidden .. 1 shown
     private String mode = "AUTO";
 
+    /** Everything that is drawn over the camera picture. */
     public PonyOverlay(Context c) {
         super(c);
         dp = c.getResources().getDisplayMetrics().density;
@@ -83,6 +84,7 @@ public class PonyOverlay extends View {
         lk = new org.ponydroidos.look.PonyLook(getContext()); keyBar = lk.keyBar();
         invalidate();
     }
+    /** A darker or lighter colour. */
     private static int shade(int c, float f) { return Color.argb(0xE6, (int) (Color.red(c) * f), (int) (Color.green(c) * f), (int) (Color.blue(c) * f)); }
     /** A bar; edge = the side with the line towards the picture: 0 left, 1 top, 2 right, 3 bottom. */
     private void panel(Canvas c, RectF r, int edge) {
@@ -100,17 +102,20 @@ public class PonyOverlay extends View {
     }
     // ---- the key bar
     private org.ponydroidos.look.PonyLook lk; private android.graphics.drawable.Drawable keyBar;
+    /** Draws the plate of a key. */
     private void plate(Canvas c, String key, float x, float y, float w) {
         p.setStyle(Paint.Style.FILL); p.setColor(accent); c.drawRoundRect(new RectF(x, y - 15 * dp, x + w, y + 15 * dp), 15 * dp * lk.round, 15 * dp * lk.round, p);
         p.setColor(org.ponydroidos.look.PonyLook.on(accent)); p.setTypeface(bold); p.setTextScaleX(1); p.setTextSize(17 * dp); p.setTextAlign(Paint.Align.CENTER);
         c.drawText(key, x + w / 2, y + 6 * dp, p);
     }
+    /** How wide that plate is. */
     private float plateWidth(String key) { p.setTypeface(bold); p.setTextScaleX(1); p.setTextSize(17 * dp); return Math.max(30 * dp, p.measureText(key) + 12 * dp); }
     /** The largest size up to 18 the word fits with. */
     private void fit(String word, float room) {
         p.setTypeface(face); p.setTextScaleX(1); p.setTextSize(18 * dp);
         float w = p.measureText(word); if (w > room) p.setTextSize(Math.max(10 * dp, 18 * dp * room / w));
     }
+    /** Draws a key with what it does. */
     private void job(Canvas c, String key, String word, float l, float r, float y) {
         if (word.isEmpty()) return;
         float kw = showBadges ? plateWidth(key) : 0, gap = showBadges ? 6 * dp : 0;
@@ -118,6 +123,7 @@ public class PonyOverlay extends View {
         if (showBadges) plate(c, key, x, y, kw);
         p.setTypeface(face); p.setTextSize(size); p.setColor(lk.keyText()); p.setTextAlign(Paint.Align.LEFT); c.drawText(word, x + kw + gap, y + size * 0.36f, p);
     }
+    /** The same, below each other, for a phone held sideways. */
     private void jobColumn(Canvas c, String key, String word, RectF bar, float top) {
         if (word.isEmpty()) return;
         if (showBadges) { float kw = plateWidth(key); plate(c, key, bar.centerX() - kw / 2, top + 15 * dp, kw); }
@@ -128,11 +134,14 @@ public class PonyOverlay extends View {
     private boolean hideList = true; private long listAt = android.os.SystemClock.uptimeMillis();
     private static final long LIST_MS = 4000;
     private java.util.function.Supplier<String> isoFn; private java.util.function.IntSupplier isoColor;
+    /** Where the ISO number comes from. */
     public void setIso(java.util.function.Supplier<String> text, java.util.function.IntSupplier colour) { isoFn = text; isoColor = colour; }
     /** Settings > Viewfinder: the list goes away a few seconds after the last key, any key brings it back. */
     public void setHideList(boolean on) { hideList = on; showList(); }
+    /** Shows the list again; it fades after a while. */
     public void showList() { listAt = android.os.SystemClock.uptimeMillis(); invalidate(); }
     private int battery = -1; private long batteryAt = -60000;
+    /** Draws the list: time, battery, space left and so on. */
     private void list(Canvas c) {
         long age = android.os.SystemClock.uptimeMillis() - listAt;
         if (hideList && age > LIST_MS + FADE_MS) return;
@@ -154,6 +163,7 @@ public class PonyOverlay extends View {
     private View picture; private final int[] was = {-1, -1, -1, -1};
     /** The view with the live picture: it gets the room the bars leave. */
     public void setPicture(View v) { picture = v; }
+    /** Finds the free strips beside the picture, so nothing lies over it. */
     private void strips(RectF icons, RectF bar, boolean land, boolean iconsLeft) {
         if (picture == null || getWidth() == 0) return;
         float l = 0, t = 0, r = 0, b = 0;
@@ -177,6 +187,7 @@ public class PonyOverlay extends View {
     }
     @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has) look(); }
 
+    /** Which controls get their key drawn on them. */
     public void setBadges(List<Badge> b) {
         badges = b;
         for (Badge x : b) if (x.v != null)   // controls move and hide: redraw when their layout changes
@@ -198,13 +209,16 @@ public class PonyOverlay extends View {
 
     private float turnFrom; private long turnAt, lastTurn = -1;
     private static final long TURN_MS = 220, HOLD_MS = 2200, FADE_MS = 350;
+    /** Where the dial is now. Done by time, as animations are switched off. */
     private float dialPos(long now) {
         float t = Math.min(1f, (now - turnAt) / (float) TURN_MS);
         t = 1 - (1 - t) * (1 - t);   // ease out
         return turnFrom + (stop - turnFrom) * t;
     }
+    /** Whether the dial still shows. */
     private boolean dialVisible(long now) { return lastTurn >= 0 && now - lastTurn < HOLD_MS + FADE_MS; }
 
+    /** The name of the mode. */
     public void setMode(String label) { String m = label.toUpperCase(Locale.ROOT); if (!m.equals(mode)) { mode = m; showList(); } }
 
     private long flashAt = -1;
@@ -213,10 +227,12 @@ public class PonyOverlay extends View {
     public void setDark(boolean d) { dark = d; invalidate(); }
     /** A white flash over the screen when a photo is taken. */
     public static volatile long lastFlash = -1;   // the outer viewfinder flashes too (Jecka, Dec 20)
+    /** The white flash when a photo is taken. */
     public void flash() { flashAt = android.os.SystemClock.uptimeMillis(); lastFlash = flashAt; invalidate(); }
 
     private RectF lastIcons; private int lastW, lastH;
     private List<View> anchors; private String info = "";
+    /** The controls to stay away from. */
     public void setChipAnchors(List<View> v) { anchors = v; invalidate(); }
     private boolean showBadges = true, showInfo = true;
 
@@ -227,12 +243,14 @@ public class PonyOverlay extends View {
     private boolean video, recording;
     /** The shutter / video / gallery touch buttons stay touchable but invisible: the soft-key bar stands in for them. */
     public void setHidden(List<View> v) { hidden = v; invalidate(); }
+    /** The zoom changed. */
     public void zoomChanged(float r, float max, boolean show) { zoom = r; zoomMax = Math.max(1f, max); hasZoom = true; if (show) zoomAt = android.os.SystemClock.uptimeMillis(); invalidate(); }
     private java.util.function.BooleanSupplier videoFn, recFn;
 
     /** One quick setting in the top row: its key, a small title and the current value. */
     public static class Cell {
         final String key, title; final java.util.function.Supplier<String> value;
+        /** One setting in the row at the top. */
         public Cell(String key, String title, java.util.function.Supplier<String> value) { this.key = key; this.title = title; this.value = value; }
     }
     private List<Cell> cells;
@@ -253,6 +271,7 @@ public class PonyOverlay extends View {
     /** Where the top icons are (a row in portrait, a column when rotated), as one rectangle; null if none show. */
     private float measure(String s, float sizeDp) { float old = p.getTextSize(); p.setTextSize(sizeDp * dp); float w = p.measureText(s); p.setTextSize(old); return w; }
 
+    /** The space those controls take together. */
     private RectF anchorRect() {
         if (anchors == null) return null;
         RectF u = null; android.graphics.Rect r = new android.graphics.Rect();
@@ -267,6 +286,7 @@ public class PonyOverlay extends View {
         return u;
     }
 
+    /** Draws it all. */
     @Override protected void onDraw(Canvas c) {
         getLocationOnScreen(me);
         if (dark) { c.drawColor(Color.BLACK); return; }   // K8z: lid closed: nothing to look at in here

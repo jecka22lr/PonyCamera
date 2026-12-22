@@ -38,15 +38,18 @@ import java.util.concurrent.Executors;
 public class PonyAlbums extends Activity {
     static final String EXTRA_WALL = "pony_wall";   // PonyDroidOS: picking a photo for the wallpaper picker
     boolean wall;
+    /** One album. */
     static final class Album { String path, name; int count; long newest; Uri cover; }
     final List<Album> albums = new ArrayList<>();
     GridView grid; Adapter adapter;
     final ExecutorService pool = Executors.newFixedThreadPool(2);
     final Handler main = new Handler(Looper.getMainLooper());
     final android.util.LruCache<Uri, Bitmap> covers = new android.util.LruCache<Uri, Bitmap>(4 * 1024 * 1024) {
+        /** Counted by size, so the covers never take more memory than allowed. */
         @Override protected int sizeOf(Uri k, Bitmap b) { return b.getByteCount(); }
     };
 
+    /** All albums. Also used to pick a photo for the wallpaper. */
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         wall = getIntent().getBooleanExtra(EXTRA_WALL, false);
@@ -68,11 +71,13 @@ public class PonyAlbums extends Activity {
 
     @Override protected void onResume() { super.onResume(); load(); }
 
+    /** The wallpaper is set, so this page is done too. */
     @Override protected void onActivityResult(int req, int res, Intent data) {
         if (wall && req == PonyWallpapers.REQ && res == RESULT_OK) { setResult(RESULT_OK); finish(); }   // wallpaper set
     }
     @Override protected void onDestroy() { super.onDestroy(); pool.shutdownNow(); }
 
+    /** The menu key goes to the camera. */
     @Override public boolean onKeyUp(int k, KeyEvent e) {
         if (k == KeyEvent.KEYCODE_STAR || k == KeyEvent.KEYCODE_MENU) {
             startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
@@ -81,6 +86,7 @@ public class PonyAlbums extends Activity {
         return super.onKeyUp(k, e);
     }
 
+    /** Reads the albums in the background. */
     void load() {
         pool.execute(() -> {
             Map<String, Album> m = new LinkedHashMap<>();
@@ -97,8 +103,10 @@ public class PonyAlbums extends Activity {
             });
         });
     }
+    /** Camera first, then screenshots, then the rest. */
     static int rank(Album a) { return a.path.equalsIgnoreCase("DCIM/Camera/") ? 0 : a.name.equalsIgnoreCase("Screenshots") ? 1 : 2; }
 
+    /** Adds the photos or videos of one storage to their albums. */
     void scan(Uri base, boolean video, Map<String, Album> m) {
         String[] cols = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.VOLUME_NAME};
         try (Cursor c = getContentResolver().query(base, cols, null, null, null)) {
@@ -123,10 +131,12 @@ public class PonyAlbums extends Activity {
         } catch (Throwable ignored) { }
     }
 
+    /** Turns the albums into squares. */
     final class Adapter extends BaseAdapter {
         @Override public int getCount() { return albums.size(); }
         @Override public Object getItem(int i) { return albums.get(i); }
         @Override public long getItemId(int i) { return i; }
+        /** Fills a square with cover and name. */
         @Override public View getView(int pos, View conv, ViewGroup parent) {
             float d = getResources().getDisplayMetrics().density;
             LinearLayout box; ImageView iv; TextView name, count;

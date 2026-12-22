@@ -26,6 +26,7 @@ import java.util.Locale;
  *  location or camera details, "Share without them / Share as it is / Cancel"; with none, it says so and OK goes on to
  *  the share sheet. Stripped copies are made in the cache (the originals keep everything) and shared from there. */
 final class PonyShare {
+    /** Only functions, nothing to make. */
     private PonyShare() { }
     static final String AUTHORITY_SUFFIX = ".share";
     // what goes when "without them" is picked: where, and what took it / when (orientation stays, or photos turn)
@@ -42,6 +43,7 @@ final class PonyShare {
             ExifInterface.TAG_LENS_MAKE, ExifInterface.TAG_LENS_MODEL, ExifInterface.TAG_LENS_SERIAL_NUMBER, ExifInterface.TAG_USER_COMMENT,
             ExifInterface.TAG_MAKER_NOTE, ExifInterface.TAG_IMAGE_DESCRIPTION};
 
+    /** Looks whether the photos say where and with what they were taken, and asks if they do. */
     static void share(Activity a, List<PonyGallery.Item> items) {
         new Thread(() -> {
             int withLoc = 0, withDetails = 0; String where = null, what = null;
@@ -81,6 +83,7 @@ final class PonyShare {
         }).start();
     }
 
+    /** Shares them, or copies without those details. */
     private static void send(Activity a, List<PonyGallery.Item> items, boolean strip) {
         if (!strip) { chooser(a, items, null); return; }
         Toast.makeText(a, tr(R.string.pony_preparing), Toast.LENGTH_SHORT).show();
@@ -111,6 +114,7 @@ final class PonyShare {
         }).start();
     }
 
+    /** Shows what they can be shared with. */
     private static void chooser(Activity a, List<PonyGallery.Item> items, List<Uri> uris) {
         if (uris == null) { uris = new ArrayList<>(); for (PonyGallery.Item i : items) uris.add(i.uri); }
         Intent i;

@@ -28,6 +28,7 @@ public class PonyOuterPick extends Activity {
     Bitmap src; float cx = 0.5f, cy = 0.5f, fw = 1f; int bright;   // frame centre (0..1), width (of the photo's), brightness
     PickView view;
 
+    /** Picks the part of a photo for the outer screen. */
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Uri uri = getIntent().getData();
@@ -50,6 +51,7 @@ public class PonyOuterPick extends Activity {
         return new RectF(x, y, x + w, y + h);
     }
 
+    /** That part as the outer screen's grey picture. */
     byte[] gray() {
         RectF f = frame();
         Bitmap crop = Bitmap.createBitmap(src, (int) f.left, (int) f.top, Math.max(1, (int) f.width()), Math.max(1, (int) f.height()));
@@ -64,6 +66,7 @@ public class PonyOuterPick extends Activity {
         return g;
     }
 
+    /** The keys: move, larger, smaller, use it. */
     @Override public boolean onKeyDown(int k, KeyEvent e) {
         float step = 0.03f;
         switch (k) {
@@ -85,10 +88,13 @@ public class PonyOuterPick extends Activity {
         return true;
     }
 
+    /** What draws the photo and the preview. */
     final class PickView extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         final float d = getResources().getDisplayMetrics().density;
+        /** Makes the view. */
         PickView(Context c) { super(c); setBackgroundColor(Color.BLACK); setFocusable(true); }
+        /** Draws the photo with the frame, and below it how the outer screen will show it. */
         @Override protected void onDraw(Canvas c) {
             float top = 36 * d, bottom = getHeight() - 150 * d;
             float s = Math.min(getWidth() / (float) src.getWidth(), (bottom - top) / src.getHeight());

@@ -22,13 +22,16 @@ import java.util.Locale;
 /** PonyDroidOS: the camera's menus as plain system dialogs (the phone's own look and theme, d-pad friendly).
  *  * opens the quick menu, 2 the exposure menu. Each row shows its current value; picking a row opens a list. */
 public final class PonyMenus {
+    /** Only functions, nothing to make. */
     private PonyMenus() { }
 
     /** A system-themed context, so dialogs follow the phone's theme and accent (Kisekae). */
     public static Context sys(Context c) { return new ContextThemeWrapper(c, android.R.style.Theme_DeviceDefault_Dialog_Alert); }
 
+    /** One line of a menu. */
     interface Row { String label(); void open(); }
 
+    /** Shows a menu. */
     private static void menu(MainActivity a, String title, List<Row> rows) {
         String[] items = new String[rows.size()];
         for (int i = 0; i < items.length; i++) items[i] = rows.get(i).label();
@@ -45,6 +48,7 @@ public final class PonyMenus {
                 .show();
     }
 
+    /** Turns a name from the camera into something to read. */
     private static String nice(String v, String prefix) {
         if (v == null) return "";
         if (prefix != null && v.startsWith(prefix)) v = v.substring(prefix.length());
@@ -52,10 +56,12 @@ public final class PonyMenus {
         return v.isEmpty() ? v : Character.toUpperCase(v.charAt(0)) + v.substring(1);
     }
 
+    /** The camera's settings. */
     private static SharedPreferences sp(Context c) { return PreferenceManager.getDefaultSharedPreferences(c); }
 
     // ------------------------------------------------------------ rows
 
+    /** The flash. */
     static Row flash(MainActivity a, Runnable back) {
         return new Row() {
             public String label() { return tr(R.string.pony_flash, nice(a.getPreview().getCurrentFlashValue(), "flash_")); }
@@ -69,10 +75,14 @@ public final class PonyMenus {
         };
     }
 
+    /** The timer. */
     static Row timer(MainActivity a, Runnable back) {
         return new Row() {
+            /** The names to choose from. */
             String[] e() { return a.getResources().getStringArray(R.array.preference_timer_entries); }
+            /** What each of them is called in the settings. */
             String[] v() { return a.getResources().getStringArray(R.array.preference_timer_values); }
+            /** Which one is chosen now. */
             int cur() { return java.util.Arrays.asList(v()).indexOf(sp(a).getString(PreferenceKeys.TimerPreferenceKey, "0")); }
             public String label() { int i = cur(); return tr(R.string.pony_self_timer_2, i >= 0 ? e()[i] : tr(R.string.pony_t_off)); }
             public void open() {
@@ -81,10 +91,14 @@ public final class PonyMenus {
         };
     }
 
+    /** The lines over the picture. */
     static Row grid(MainActivity a, Runnable back) {
         return new Row() {
+            /** The names to choose from. */
             String[] e() { return a.getResources().getStringArray(R.array.preference_grid_entries); }
+            /** What each of them is called in the settings. */
             String[] v() { return a.getResources().getStringArray(R.array.preference_grid_values); }
+            /** Which one is chosen now. */
             int cur() { return java.util.Arrays.asList(v()).indexOf(sp(a).getString(PreferenceKeys.ShowGridPreferenceKey, "preference_grid_none")); }
             public String label() { int i = cur(); return tr(R.string.pony_grid_2, i >= 0 ? e()[i] : tr(R.string.pony_t_none)); }
             public void open() {
@@ -93,6 +107,7 @@ public final class PonyMenus {
         };
     }
 
+    /** The size of photos. */
     static Row size(MainActivity a, Runnable back) {
         return new Row() {
             public String label() {
@@ -116,11 +131,15 @@ public final class PonyMenus {
             }
         };
     }
+    /** The size in megapixels. */
     private static String mp(CameraController.Size s) { return String.format(Locale.ROOT, "  (%.1f MP)", s.width * (double) s.height / 1e6); }
 
+    /** How bright photos get. */
     static Row exposure(MainActivity a, Runnable back) {
         return new Row() {
+            /** How large one step is. */
             float step() { return a.getPreview().getExposureStep(); }
+            /** A number of steps as it is written on cameras. */
             String ev(int v) { float e = v * step(); return (e > 0 ? "+" : "") + String.format(Locale.ROOT, "%.1f", e); }
             public String label() { return tr(R.string.pony_exposure, a.getPreview().supportsExposures() ? ev(a.getPreview().getCurrentExposure()) : "-"); }
             public void open() {
@@ -142,8 +161,10 @@ public final class PonyMenus {
         };
     }
 
+    /** How sensitive the camera is to light. */
     static Row iso(MainActivity a, Runnable back) {
         return new Row() {
+            /** What is chosen now. */
             String cur() { return sp(a).getString(PreferenceKeys.ISOPreferenceKey, "auto"); }
             public String label() { String c = cur(); return "ISO: " + ("auto".equals(c) ? tr(R.string.pony_auto) : c); }
             public void open() {
@@ -166,9 +187,11 @@ public final class PonyMenus {
         };
     }
 
+    /** Which part of the picture decides how bright it gets. */
     static Row metering(MainActivity a, Runnable back) {
         return new Row() {
             final String[] v = {"centre", "whole"}, l = {tr(R.string.pony_centre_for_a_subject_in_the_middle), tr(R.string.pony_whole_frame)};
+            /** Which one is chosen now. */
             int cur() { return "whole".equals(sp(a).getString("pony_metering", "centre")) ? 1 : 0; }
             public String label() { return tr(R.string.pony_metering_2, cur() == 0 ? tr(R.string.pony_centre) : tr(R.string.pony_whole_frame)); }
             public void open() {
@@ -180,8 +203,10 @@ public final class PonyMenus {
         };
     }
 
+    /** The colour of the light. */
     static Row whiteBalance(MainActivity a, Runnable back) {
         return new Row() {
+            /** What is chosen now. */
             String cur() { return sp(a).getString(PreferenceKeys.WhiteBalancePreferenceKey, "auto"); }
             public String label() { return tr(R.string.pony_white_balance, nice(cur(), null)); }
             public void open() {
@@ -199,6 +224,7 @@ public final class PonyMenus {
         };
     }
 
+    /** The way of focusing. */
     static Row focus(MainActivity a, Runnable back) {
         return new Row() {
             public String label() { return tr(R.string.pony_focus, nice(a.getPreview().getCurrentFocusValue(), "focus_mode_")); }
@@ -212,6 +238,7 @@ public final class PonyMenus {
         };
     }
 
+    /** A line that just does something. */
     static Row action(String label, Runnable r) {
         return new Row() { public String label() { return label; } public void open() { r.run(); } };
     }
