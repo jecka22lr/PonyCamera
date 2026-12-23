@@ -79,9 +79,11 @@ public class PonyOverlay extends View {
             case "a32": case "a40": case "a44": top = bottom = 0xB3000000; line = accent; lineDp = 2; round = 0.15f; break;   // Holo
             case "g2005": top = bottom = shade(accent, 0.28f); line = accent; lineDp = 2; round = 0; break;
             case "g2010": top = shade(accent, 0.62f); bottom = shade(accent, 0.22f); line = 0x99FFFFFF; gloss = true; round = 0.6f; break;
+            case "flipped": top = bottom = 0xE617181A; line = accent; lineDp = 2; round = 0.3f; break;
             case "kyf42": top = 0xE62A2A2E; bottom = 0xE6050506; line = 0x66FFFFFF; round = 0.3f; break;
         }
         lk = new org.ponydroidos.look.PonyLook(getContext()); keyBar = lk.keyBar();
+        cap = lk.flip == null ? null : new org.ponydroidos.look.Flip.Plate(lk.flip, org.ponydroidos.look.Flip.CAP, false, 6 * dp / 1.4f, dp / 1.4f, 3 * dp / 1.4f);
         invalidate();
     }
     /** A darker or lighter colour. */
@@ -102,10 +104,16 @@ public class PonyOverlay extends View {
     }
     // ---- the key bar
     private org.ponydroidos.look.PonyLook lk; private android.graphics.drawable.Drawable keyBar;
+    /** The glossy key of the Flipped theme, null with the others. */
+    private android.graphics.drawable.Drawable cap;
     /** Draws the plate of a key. */
     private void plate(Canvas c, String key, float x, float y, float w) {
-        p.setStyle(Paint.Style.FILL); p.setColor(accent); c.drawRoundRect(new RectF(x, y - 15 * dp, x + w, y + 15 * dp), 15 * dp * lk.round, 15 * dp * lk.round, p);
-        p.setColor(org.ponydroidos.look.PonyLook.on(accent)); p.setTypeface(bold); p.setTextScaleX(1); p.setTextSize(17 * dp); p.setTextAlign(Paint.Align.CENTER);
+        if (cap != null) { cap.setBounds(Math.round(x), Math.round(y - 15 * dp), Math.round(x + w), Math.round(y + 15 * dp)); cap.draw(c); p.setStyle(Paint.Style.FILL); p.setColor(lk.flip.on); }
+        else {
+            p.setStyle(Paint.Style.FILL); p.setColor(accent); c.drawRoundRect(new RectF(x, y - 15 * dp, x + w, y + 15 * dp), 15 * dp * lk.round, 15 * dp * lk.round, p);
+            p.setColor(org.ponydroidos.look.PonyLook.on(accent));
+        }
+         p.setTypeface(bold); p.setTextScaleX(1); p.setTextSize(17 * dp); p.setTextAlign(Paint.Align.CENTER);
         c.drawText(key, x + w / 2, y + 6 * dp, p);
     }
     /** How wide that plate is. */
