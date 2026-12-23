@@ -417,4 +417,18 @@
     <string name="pony_info_video">%1$d min of video</string>
     <string name="pony_info_video_h">%1$d h %2$d min of video</string>
     <string name="pony_info_photos">%1$s photos</string>
+    <!-- the short lesson about focusing, shown in the viewfinder the first time -->
+    <string name="pony_lesson_focus">Focus first</string>
+    <string name="pony_lesson_focus_text">Point at something and press OK.</string>
+    <string name="pony_lesson_green">Green: it is sharp</string>
+    <string name="pony_lesson_green_text">Press OK again to take the photo.</string>
+    <string name="pony_lesson_red">Red: not sharp</string>
+    <string name="pony_lesson_red_text">Go a bit further away or find more light, then press OK again.</string>
+    <string name="pony_lesson_late">Too late</string>
+    <string name="pony_lesson_late_text">Green only counts for a few seconds. Press OK to focus again.</string>
+    <string name="pony_lesson_done">That is a photo</string>
+    <string name="pony_lesson_done_text">In a hurry press 0, it focuses and shoots by itself. Left and right change the mode, up and down zoom.</string>
+    <string name="pony_lesson_close">CLR closes this</string>
+    <string name="pony_lesson_again">How to focus</string>
+    <string name="pony_lesson_again_sub">Shows the short lesson again</string>
 </resources>

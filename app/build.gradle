@@ -7,6 +7,7 @@ android {
     defaultConfig {
         applicationId "org.ponydroidos.camera"   // PonyDroidOS: our fork, next to upstream
         resourceConfigurations += ["en"]   // PonyDroidOS: English only
+        if (project.hasProperty("idSuffix")) applicationIdSuffix project.property("idSuffix")   // a test copy next to the built-in one
         minSdkVersion 23
         targetSdkVersion 36
         //compileSdkVersion 31 // needed to support appcompat:1.4.0 (which we need for emoji policy support, and not yet ready to target SDK 30)

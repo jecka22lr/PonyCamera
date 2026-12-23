@@ -131,6 +131,10 @@ public class PonySettings extends Activity {
 
             // ---------------- About
             PreferenceCategory about = cat(s, tr(R.string.pony_about));
+            Preference learn = new Preference(c);
+            learn.setTitle(tr(R.string.pony_lesson_again)); learn.setSummary(tr(R.string.pony_lesson_again_sub));
+            learn.setOnPreferenceClickListener(p -> { android.preference.PreferenceManager.getDefaultSharedPreferences(getActivity()).edit().putBoolean(net.sourceforge.opencamera.ui.PonyLesson.DONE, false).apply(); getActivity().finish(); return true; });
+            about.addPreference(learn);
             Preference adv = new Preference(c);
             adv.setTitle(tr(R.string.pony_advanced)); adv.setSummary(tr(R.string.pony_everything_else_in_open_cameras_full_settings));
             adv.setOnPreferenceClickListener(p -> { wantAdvanced = true; getActivity().finish(); return true; });

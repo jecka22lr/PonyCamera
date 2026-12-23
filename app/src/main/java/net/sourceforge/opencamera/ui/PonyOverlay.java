@@ -286,6 +286,11 @@ public class PonyOverlay extends View {
         return u;
     }
 
+    private PonyLesson lesson;
+    /** The lesson about focusing; null when there is none. */
+    public void setLesson(PonyLesson l) { lesson = l; invalidate(); }
+    public PonyLesson lesson() { return lesson != null && lesson.isOpen() ? lesson : null; }
+
     /** Draws it all. */
     @Override protected void onDraw(Canvas c) {
         getLocationOnScreen(me);
@@ -303,7 +308,7 @@ public class PonyOverlay extends View {
             if (f && !focusing) focusSince = android.os.SystemClock.uptimeMillis();
             focusing = f;
         } catch (Throwable ignored) { }
-        postInvalidateDelayed(focusing ? 120 : 500);   // follows photo / video / recording without hooks into the camera
+        postInvalidateDelayed(focusing || lesson() != null ? 120 : 500);   // follows photo / video / recording without hooks into the camera
         // ---- the key bar all our apps have: * on the left, the shutter in the middle. Upright along the bottom, on its
         //      side a column away from the icons. The picture gets the room between the bars: nothing lies over it.
         RectF icons = anchorRect();
@@ -343,6 +348,10 @@ public class PonyOverlay extends View {
             c.drawRect(bx - 4 * dp, by - 9 * dp, bx + 4 * dp, by - 5 * dp, p);
             p.setColor(Color.BLACK); c.drawCircle(bx, by + 1 * dp, 4.5f * dp, p);
             p.setColor(Color.WHITE); c.drawCircle(bx, by + 1 * dp, 2.5f * dp, p);
+        }
+        if (lesson() != null && !recording) {
+            float l = land && !iconsLeft ? bar.right : 0, r = land && iconsLeft ? bar.left : getWidth();
+            lesson.draw(c, l, r, land ? getHeight() - 8 * dp : bar.top - 62 * dp, accent, face, bold);
         }
         // ---- "Focusing..." while the lens hunts for a shot (in the dark that can take a few seconds)
         if (focusing && android.os.SystemClock.uptimeMillis() - focusSince > 150) {

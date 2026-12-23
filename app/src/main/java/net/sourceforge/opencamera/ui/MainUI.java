@@ -2872,6 +2872,7 @@ public class MainUI {
                 break;
             case KeyEvent.KEYCODE_BACK:   // PonyDroidOS: Back stops a QR scan first
                 if( ponyQr ) { ponyStopQr(); return true; }
+                if( main_activity.ponyOverlay != null && main_activity.ponyOverlay.lesson() != null ) { main_activity.ponyOverlay.lesson().close(); return true; }
                 break;
             case KeyEvent.KEYCODE_1:   // PonyDroidOS: the digit badges on the controls
             case KeyEvent.KEYCODE_2:

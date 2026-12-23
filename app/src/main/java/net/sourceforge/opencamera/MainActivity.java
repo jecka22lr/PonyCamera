@@ -612,19 +612,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         // show "about" dialog for first time use
         if( !has_done_first_time ) {
             if( !is_test ) {
-                AlertDialog.Builder alertDialog = new AlertDialog.Builder(this);
-                alertDialog.setTitle(R.string.app_name);
-                alertDialog.setMessage(R.string.intro_text);
-                alertDialog.setPositiveButton(android.R.string.ok, null);
-                alertDialog.setNegativeButton(R.string.preference_online_help, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        if( MyDebug.LOG )
-                            Log.d(TAG, "online help");
-                        launchOnlineHelp();
-                    }
-                });
-                alertDialog.show();
+                // PonyDroidOS: no text to read here, ponyTeach() shows it in the viewfinder instead
             }
 
             setFirstTimeFlag();
@@ -1364,6 +1352,16 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
         };
     }
 
+    /** PonyDroidOS: the lesson about focusing, the first time or when asked for. Returns whether it is showing. */
+    private boolean ponyTeach() {
+        if( ponyOverlay == null ) return false;
+        if( ponyOverlay.lesson() != null ) return true;
+        if( !net.sourceforge.opencamera.ui.PonyLesson.wanted(this) || preview.isVideo() || settingsIsOpen()
+                || getIntent() != null && (getIntent().getBooleanExtra("pony_lid", false) || (""+getIntent().getAction()).endsWith("_CAPTURE") || (""+getIntent().getAction()).endsWith("_SECURE")) ) return false;   // not while another app waits for a photo
+        ponyOverlay.setLesson(new net.sourceforge.opencamera.ui.PonyLesson(this, preview, this::ponyAskLid));
+        return true;
+    }
+
     /** PonyDroidOS: asked once: what closing the lid does while the camera is open. Viewfinder ON keeps the camera
      *  running with the outer screen as the viewfinder; Sleep lets the phone sleep as usual. Settings > Camera too. */
     private void ponyAskLid() {
@@ -1554,7 +1552,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
             if( mainUI != null ) { mainUI.ponySyncChip(); mainUI.ponyInfoStart(); mainUI.ponyQrWatchStart(); mainUI.ponyVfStart(); }
             if( ponyOverlay != null && preview.supportsZoom() ) ponyOverlay.zoomChanged(preview.getZoomRatio(), preview.getMaxZoomRatio(), false);
             if( PonySettings.wantAdvanced ) { PonySettings.wantAdvanced = false; ponyAdvancedOnce = true; openSettings(); }
-            ponyAskLid();
+            if( !ponyTeach() ) ponyAskLid();
             if( ponyOverlay != null ) ponyOverlay.setOptions(PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pony_badges", true),
                     PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pony_info", true));
             if( ponyOverlay != null ) ponyOverlay.setHideList(PreferenceManager.getDefaultSharedPreferences(this).getBoolean("pony_info_hide", true));
@@ -5162,6 +5160,7 @@ public class MainActivity extends AppCompatActivity implements PreferenceFragmen
      */
     public void takePicture(boolean photo_snapshot) {
         if( ponyOverlay != null && !preview.isVideo() ) ponyOverlay.flash();   // PonyDroidOS: the screen flashes
+        if( ponyOverlay != null && ponyOverlay.lesson() != null && !preview.isVideo() ) ponyOverlay.lesson().shot();
         if( MyDebug.LOG )
             Log.d(TAG, "takePicture");
 
